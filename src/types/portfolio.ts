@@ -1,0 +1,117 @@
+export type PlatformTarget = 'Web' | 'Android' | 'Desktop';
+
+export type AppCategory =
+  | 'Productivity'
+  | 'Security & Privacy'
+  | 'Media & Vector'
+  | 'System Utilities'
+  | 'Games & Education';
+
+export type SortOption = 'featured' | 'stars' | 'updated' | 'name';
+
+export type FilterCategory = 'All' | PlatformTarget | AppCategory | 'Live Demo';
+
+export interface GitHubProfile {
+  login: string;
+  name: string;
+  bio: string;
+  avatarUrl: string;
+  htmlUrl: string;
+  repositoriesUrl: string;
+  publicRepos: number;
+  followers: number;
+  following: number;
+}
+
+export interface RawGitHubRepo {
+  id: number;
+  name: string;
+  description: string | null;
+  language: string | null;
+  stargazers_count: number;
+  forks_count: number;
+  homepage: string | null;
+  topics?: string[];
+  license: { spdx_id?: string | null; name?: string | null } | null;
+  created_at: string;
+  updated_at: string;
+  pushed_at: string;
+  fork: boolean;
+  archived: boolean;
+  size: number;
+  default_branch: string;
+  html_url: string;
+}
+
+export interface CuratedAppMetadata {
+  displayName?: string;
+  tagline: string;
+  platform: PlatformTarget;
+  category: AppCategory;
+  familyId?: string;
+  featuredRank?: number;
+  featuredImage?: string;
+  featuredImageAlt?: string;
+  highlights: string[];
+  schemaCategory: string;
+  operatingSystem: string;
+}
+
+export interface PortfolioApp {
+  id: number;
+  name: string;
+  displayName: string;
+  tagline: string;
+  description: string;
+  language: string;
+  stars: number;
+  forks: number;
+  homepage: string | null;
+  htmlUrl: string;
+  cloneUrl: string;
+  license: string;
+  createdAt: string;
+  updatedAt: string;
+  pushedAt: string;
+  defaultBranch: string;
+  sizeKb: number;
+  platform: PlatformTarget;
+  category: AppCategory;
+  familyId?: string;
+  featuredRank?: number;
+  featuredImage?: string;
+  featuredImageAlt?: string;
+  highlights: string[];
+  schemaCategory: string;
+  operatingSystem: string;
+}
+
+export interface AppFamily {
+  id: string;
+  title: string;
+  summary: string;
+  apps: PortfolioApp[];
+}
+
+export interface PortfolioStats {
+  totalApps: number;
+  totalStars: number;
+  liveWebDemos: number;
+  languagesCount: number;
+  languageBreakdown: Array<{ language: string; count: number; percentage: number }>;
+  platformBreakdown: Record<PlatformTarget, number>;
+}
+
+export interface FilterState {
+  filter: FilterCategory;
+  language: string;
+  query: string;
+  sort: SortOption;
+}
+
+export interface MarkdownBlock {
+  type: 'h1' | 'h2' | 'h3' | 'paragraph' | 'list' | 'code';
+  content: string;
+  items?: string[];
+  language?: string;
+}
