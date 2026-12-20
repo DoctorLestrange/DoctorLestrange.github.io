@@ -16,7 +16,7 @@ function handleSpotlightMove(e: MouseEvent<HTMLElement>) {
 
 export function FeaturedBento({ apps, onSelectApp }: FeaturedBentoProps) {
   const featured = apps
-    .filter((app) => typeof app.featuredRank === 'number' && Boolean(app.featuredImage))
+    .filter((app) => typeof app.featuredRank === 'number')
     .sort((a, b) => (a.featuredRank ?? 99) - (b.featuredRank ?? 99))
     .slice(0, 4);
 
@@ -48,8 +48,8 @@ export function FeaturedBento({ apps, onSelectApp }: FeaturedBentoProps) {
           </h2>
         </div>
         <p className="text-sm text-[#A1A1AA] max-w-[44ch]">
-          Four standout builds spanning browser-local finance, 60 FPS Android gaming, native Rust
-          rendering, and zero-upload cryptography.
+          Four standout builds spanning browser-local GST invoicing, native Rust SVG viewing,
+          one-click Windows network switching, and FFmpeg command workflows.
         </p>
       </div>
 

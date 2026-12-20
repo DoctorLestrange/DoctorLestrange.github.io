@@ -29,7 +29,7 @@ export function EcosystemsSection({ families, onSelectApp }: EcosystemsSectionPr
           </h2>
         </div>
         <p className="text-sm text-[#A1A1AA] max-w-[46ch]">
-          Instead of wrapping a single webview everywhere, six flagship tools are engineered
+          Instead of wrapping a single webview everywhere, six cross-platform tools are engineered
           natively for both browser and mobile or desktop runtimes.
         </p>
       </div>

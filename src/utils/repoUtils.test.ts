@@ -9,18 +9,68 @@ import {
   enrichRepo,
   filterAndSortApps,
   getCompanionApps,
+  isExcludedRepo,
   mergeGitHubRepos,
   normalizeHomepage,
   parseMarkdownBlocks,
 } from './repoUtils';
 
-test('mergeGitHubRepos enriches all 19 snapshot repositories and ranks featured apps first', () => {
+test('mergeGitHubRepos enriches all 20 snapshot repositories and ranks flagship apps first', () => {
   const apps = mergeGitHubRepos(SNAPSHOT_REPOS, SNAPSHOT_REPOS);
-  assert.equal(apps.length, 19);
+  assert.equal(apps.length, 20);
   assert.equal(apps[0].name, 'Billuminati');
-  assert.equal(apps[1].name, 'SerpentisAndroid');
-  assert.equal(apps[2].name, 'SvagView');
-  assert.equal(apps[3].name, 'CrypteaseWeb');
+  assert.equal(apps[1].name, 'SvagView');
+  assert.equal(apps[2].name, 'Netorious');
+  assert.equal(apps[3].name, 'FFsake');
+  assert.equal(apps[1].license, 'MIT / Apache-2.0');
+  assert.ok(apps.slice(0, 4).every((app) => Boolean(app.featuredImage)));
+});
+
+test('mergeGitHubRepos excludes user site repo, private repos, forks, and archived repos', () => {
+  const makeRepo = (overrides: Partial<RawGitHubRepo>): RawGitHubRepo => ({
+    id: 1000,
+    name: 'Example',
+    description: 'Example repo',
+    language: 'TypeScript',
+    stargazers_count: 1,
+    forks_count: 0,
+    homepage: null,
+    license: { spdx_id: 'MIT', name: 'MIT License' },
+    created_at: '2026-12-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+    pushed_at: '2026-12-01T00:00:00Z',
+    fork: false,
+    archived: false,
+    private: false,
+    size: 10,
+    default_branch: 'main',
+    html_url: 'https://github.com/DoctorLestrange/Example',
+    ...overrides,
+  });
+
+  const userSite = makeRepo({ id: 1, name: 'DoctorLestrange.github.io' });
+  const privateRepo = makeRepo({ id: 2, name: 'SecretApp', private: true });
+  const forkRepo = makeRepo({ id: 3, name: 'ForkedApp', fork: true });
+  const archivedRepo = makeRepo({ id: 4, name: 'OldApp', archived: true });
+  const validRepo = makeRepo({ id: 5, name: 'ValidApp' });
+
+  assert.equal(isExcludedRepo(userSite), true);
+  assert.equal(isExcludedRepo(privateRepo), true);
+  assert.equal(isExcludedRepo(forkRepo), true);
+  assert.equal(isExcludedRepo(archivedRepo), true);
+  assert.equal(isExcludedRepo(validRepo), false);
+
+  const merged = mergeGitHubRepos(
+    [userSite, privateRepo, forkRepo, archivedRepo, validRepo],
+    SNAPSHOT_REPOS,
+  );
+  assert.deepEqual(
+    merged.map((a) => a.name),
+    ['ValidApp'],
+  );
+
+  const fallbackWhenOnlyExcluded = mergeGitHubRepos([userSite, privateRepo], SNAPSHOT_REPOS);
+  assert.equal(fallbackWhenOnlyExcluded.length, 20);
 });
 
 test('enrichRepo gracefully infers platform and category for brand-new unseen repositories', () => {
@@ -77,8 +127,8 @@ test('filterAndSortApps filters by platform, category, live demo, language, and 
     query: '',
     sort: 'name',
   });
-  assert.equal(liveDemos.length, 7);
-  assert.equal(liveDemos[0].displayName, 'Billuminati');
+  assert.equal(liveDemos.length, 8);
+  assert.equal(liveDemos[0].displayName, 'BharatCBT');
 
   const gstSearch = filterAndSortApps(apps, {
     filter: 'All',
@@ -97,21 +147,21 @@ test('filterAndSortApps filters by platform, category, live demo, language, and 
   });
   assert.deepEqual(
     rustApps.map((a) => a.name),
-    ['FFsake', 'SvagView'],
+    ['BatShift', 'FFsake', 'SvagView'],
   );
 });
 
-test('computePortfolioStats calculates exact aggregate metrics across all 19 apps', () => {
+test('computePortfolioStats calculates exact aggregate metrics across all 20 apps', () => {
   const apps = mergeGitHubRepos(SNAPSHOT_REPOS, SNAPSHOT_REPOS);
   const stats = computePortfolioStats(apps);
 
-  assert.equal(stats.totalApps, 19);
-  assert.equal(stats.liveWebDemos, 7);
+  assert.equal(stats.totalApps, 20);
+  assert.equal(stats.liveWebDemos, 8);
   assert.equal(stats.languagesCount, 7);
   assert.equal(stats.platformBreakdown.Web, 8);
   assert.equal(stats.platformBreakdown.Android, 4);
-  assert.equal(stats.platformBreakdown.Desktop, 7);
-  assert.ok(stats.totalStars >= 40);
+  assert.equal(stats.platformBreakdown.Desktop, 8);
+  assert.equal(stats.totalStars, 47);
 });
 
 test('buildAppFamilies pairs all 6 cross-platform companion ecosystems cleanly', () => {
@@ -136,8 +186,23 @@ test('buildStructuredDataJsonLd outputs valid Schema.org ProfilePage and Softwar
   assert.equal(parsed['@context'], 'https://schema.org');
   assert.equal(parsed['@graph'][0]['@type'], 'ProfilePage');
   assert.equal(parsed['@graph'][1]['@type'], 'ItemList');
-  assert.equal(parsed['@graph'][1].numberOfItems, 19);
+  assert.equal(parsed['@graph'][1].numberOfItems, 20);
   assert.equal(parsed['@graph'][1].itemListElement[0].item['@type'], 'SoftwareApplication');
+});
+
+test('parseMarkdownBlocks preserves angle brackets inside inline and fenced code', () => {
+  const sample = `
+# BatShift
+- Extracts to \`%TEMP%\\batshift_<pid>_<hex>\` safely.
+
+\`\`\`rust
+fn wrap(v: Vec<String>) -> Option<usize> { Some(v.len()) }
+\`\`\`
+`;
+
+  const blocks = parseMarkdownBlocks(sample);
+  assert.ok(blocks.some((b) => b.type === 'list' && b.items?.[0].includes('<pid>_<hex>')));
+  assert.ok(blocks.some((b) => b.type === 'code' && b.content.includes('Vec<String>')));
 });
 
 test('parseMarkdownBlocks strips HTML/badges safely and extracts structured blocks', () => {
@@ -201,7 +266,7 @@ test('enrichRepo neutralizes unsafe html_url schemes and clamps negative star co
 test('mergeGitHubRepos falls back cleanly to snapshot when live API returns empty or null', () => {
   const fromEmpty = mergeGitHubRepos([], SNAPSHOT_REPOS);
   const fromNull = mergeGitHubRepos(null, SNAPSHOT_REPOS);
-  assert.equal(fromEmpty.length, 19);
-  assert.equal(fromNull.length, 19);
+  assert.equal(fromEmpty.length, 20);
+  assert.equal(fromNull.length, 20);
 });
 
