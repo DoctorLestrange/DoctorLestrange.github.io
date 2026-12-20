@@ -4,12 +4,15 @@ import type {
   AppFamily,
   FilterState,
   GitHubProfile,
+  GitHubReleaseAsset,
+  GitHubReleaseInfo,
   MarkdownBlock,
   MarkdownTableAlign,
   PlatformTarget,
   PortfolioApp,
   PortfolioStats,
   RawGitHubRepo,
+  ReleaseAssetKind,
 } from '../types/portfolio';
 
 export function inferPlatform(raw: RawGitHubRepo): PlatformTarget {
@@ -628,4 +631,163 @@ function stripInlineMarkdown(input: string): string {
     .replace(/\*([^*]+)\*/g, '$1')
     .replace(/^\s*>\s*/, '')
     .trim();
+}
+
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+export function classifyReleaseAsset(fileName: string): {
+  kind: ReleaseAssetKind;
+  platformLabel: string;
+} {
+  const lower = fileName.trim().toLowerCase();
+
+  if (
+    /(sha256|sha512|checksum|checksums|md5sum|shasum)/.test(lower) ||
+    lower.endsWith('.sha256') ||
+    lower.endsWith('.sha512') ||
+    lower.endsWith('.sig') ||
+    lower.endsWith('.asc')
+  ) {
+    return { kind: 'checksum', platformLabel: 'SHA-256 Checksum' };
+  }
+
+  if (lower.endsWith('.apk')) {
+    return { kind: 'package', platformLabel: 'Android APK' };
+  }
+  if (lower.endsWith('.aab')) {
+    return { kind: 'package', platformLabel: 'Android App Bundle' };
+  }
+  if (lower.endsWith('.deb')) {
+    return { kind: 'package', platformLabel: 'Linux (.deb)' };
+  }
+  if (lower.endsWith('.rpm')) {
+    return { kind: 'package', platformLabel: 'Linux (.rpm)' };
+  }
+  if (lower.endsWith('.appimage')) {
+    return { kind: 'portable', platformLabel: 'Linux AppImage' };
+  }
+  if (lower.endsWith('.dmg')) {
+    return { kind: 'installer', platformLabel: 'macOS (.dmg)' };
+  }
+  if (lower.endsWith('.msi')) {
+    return { kind: 'installer', platformLabel: 'Windows Installer (.msi)' };
+  }
+  if (lower.endsWith('.whl')) {
+    return { kind: 'package', platformLabel: 'Python Wheel' };
+  }
+  if (lower.endsWith('.jar')) {
+    return { kind: 'portable', platformLabel: 'Java JAR' };
+  }
+  if (lower.endsWith('.exe')) {
+    if (/(setup|install|installer)/.test(lower)) {
+      return { kind: 'installer', platformLabel: 'Windows Installer' };
+    }
+    if (/portable/.test(lower)) {
+      return { kind: 'portable', platformLabel: 'Windows Portable' };
+    }
+    return { kind: 'portable', platformLabel: 'Windows Executable' };
+  }
+  if (lower.endsWith('.zip')) {
+    if (/(win|windows)/.test(lower)) {
+      return { kind: 'archive', platformLabel: 'Windows Archive (.zip)' };
+    }
+    if (/cli/.test(lower)) {
+      return { kind: 'archive', platformLabel: 'CLI Archive (.zip)' };
+    }
+    return { kind: 'archive', platformLabel: 'Archive (.zip)' };
+  }
+  if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz') || lower.endsWith('.tar.xz')) {
+    if (/linux/.test(lower)) {
+      return { kind: 'archive', platformLabel: 'Linux Archive (.tar.gz)' };
+    }
+    return { kind: 'archive', platformLabel: 'Archive (.tar.gz)' };
+  }
+  if (/linux/.test(lower) && !/\.(txt|md|json)$/.test(lower)) {
+    return { kind: 'portable', platformLabel: 'Linux Binary' };
+  }
+
+  return { kind: 'other', platformLabel: 'Download' };
+}
+
+const ASSET_KIND_ORDER: Record<ReleaseAssetKind, number> = {
+  installer: 0,
+  package: 1,
+  portable: 2,
+  archive: 3,
+  other: 4,
+  checksum: 5,
+};
+
+export function normalizeGitHubRelease(
+  raw: unknown,
+  repoName: string,
+): GitHubReleaseInfo | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const candidate = raw as Record<string, unknown>;
+  const tagName = typeof candidate.tag_name === 'string' ? candidate.tag_name.trim() : '';
+  if (!tagName) return null;
+
+  const fallbackReleaseUrl = `https://github.com/${GITHUB_USERNAME}/${encodeURIComponent(repoName)}/releases/tag/${encodeURIComponent(tagName)}`;
+  const htmlUrl =
+    normalizeSafeUrl(typeof candidate.html_url === 'string' ? candidate.html_url : null) ??
+    fallbackReleaseUrl;
+
+  const rawAssets = Array.isArray(candidate.assets) ? candidate.assets : [];
+  const assets: GitHubReleaseAsset[] = [];
+
+  for (const item of rawAssets) {
+    if (!item || typeof item !== 'object') continue;
+    const asset = item as Record<string, unknown>;
+    const name = typeof asset.name === 'string' ? asset.name.trim() : '';
+    const downloadUrl = normalizeSafeUrl(
+      typeof asset.browser_download_url === 'string' ? asset.browser_download_url : null,
+    );
+    if (!name || !downloadUrl) continue;
+
+    const { kind, platformLabel } = classifyReleaseAsset(name);
+    assets.push({
+      id: typeof asset.id === 'number' ? asset.id : assets.length + 1,
+      name,
+      sizeBytes: typeof asset.size === 'number' && Number.isFinite(asset.size) ? Math.max(0, asset.size) : 0,
+      downloadCount:
+        typeof asset.download_count === 'number' && Number.isFinite(asset.download_count)
+          ? Math.max(0, asset.download_count)
+          : 0,
+      contentType: typeof asset.content_type === 'string' ? asset.content_type : 'application/octet-stream',
+      downloadUrl,
+      kind,
+      platformLabel,
+    });
+  }
+
+  assets.sort((a, b) => {
+    const orderDiff = ASSET_KIND_ORDER[a.kind] - ASSET_KIND_ORDER[b.kind];
+    if (orderDiff !== 0) return orderDiff;
+    return a.name.localeCompare(b.name);
+  });
+
+  const name =
+    typeof candidate.name === 'string' && candidate.name.trim()
+      ? candidate.name.trim()
+      : tagName;
+  const publishedAt =
+    typeof candidate.published_at === 'string' && candidate.published_at.trim()
+      ? candidate.published_at.trim()
+      : null;
+
+  return {
+    tagName,
+    name,
+    publishedAt,
+    htmlUrl,
+    prerelease: candidate.prerelease === true,
+    body: typeof candidate.body === 'string' ? candidate.body.slice(0, 12_000) : '',
+    assets,
+  };
 }

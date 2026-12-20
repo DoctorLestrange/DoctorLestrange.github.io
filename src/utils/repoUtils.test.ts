@@ -5,12 +5,15 @@ import type { RawGitHubRepo } from '../types/portfolio';
 import {
   buildAppFamilies,
   buildStructuredDataJsonLd,
+  classifyReleaseAsset,
   computePortfolioStats,
   enrichRepo,
   filterAndSortApps,
+  formatFileSize,
   getCompanionApps,
   isExcludedRepo,
   mergeGitHubRepos,
+  normalizeGitHubRelease,
   normalizeHomepage,
   parseMarkdownBlocks,
 } from './repoUtils';
@@ -342,5 +345,114 @@ test('mergeGitHubRepos falls back cleanly to snapshot when live API returns empt
   const fromNull = mergeGitHubRepos(null, SNAPSHOT_REPOS);
   assert.equal(fromEmpty.length, 20);
   assert.equal(fromNull.length, 20);
+});
+
+test('formatFileSize formats bytes, KB, MB, and GB cleanly', () => {
+  assert.equal(formatFileSize(512), '512 B');
+  assert.equal(formatFileSize(2048), '2.0 KB');
+  assert.equal(formatFileSize(13_725_860), '13.09 MB');
+  assert.equal(formatFileSize(2 * 1024 * 1024 * 1024), '2.00 GB');
+  assert.equal(formatFileSize(-1), '—');
+});
+
+test('classifyReleaseAsset categorizes real build and checksum filenames accurately', () => {
+  assert.deepEqual(classifyReleaseAsset('FFsake-v0.4.1-windows-x64-setup.exe'), {
+    kind: 'installer',
+    platformLabel: 'Windows Installer',
+  });
+  assert.deepEqual(classifyReleaseAsset('BatShift-v0.1.0-x64-portable.exe'), {
+    kind: 'portable',
+    platformLabel: 'Windows Portable',
+  });
+  assert.deepEqual(classifyReleaseAsset('Netorious.exe'), {
+    kind: 'portable',
+    platformLabel: 'Windows Executable',
+  });
+  assert.deepEqual(classifyReleaseAsset('Billuminati-v0.2.1.apk'), {
+    kind: 'package',
+    platformLabel: 'Android APK',
+  });
+  assert.deepEqual(classifyReleaseAsset('ClockBlock-v0.1.aab'), {
+    kind: 'package',
+    platformLabel: 'Android App Bundle',
+  });
+  assert.deepEqual(classifyReleaseAsset('svagview_0.1.4_amd64.deb'), {
+    kind: 'package',
+    platformLabel: 'Linux (.deb)',
+  });
+  assert.deepEqual(classifyReleaseAsset('Hexy-0.2.1.jar'), {
+    kind: 'portable',
+    platformLabel: 'Java JAR',
+  });
+  assert.deepEqual(classifyReleaseAsset('tor_fetcher-0.1.0-py3-none-any.whl'), {
+    kind: 'package',
+    platformLabel: 'Python Wheel',
+  });
+  assert.deepEqual(classifyReleaseAsset('SHA256SUMS.txt'), {
+    kind: 'checksum',
+    platformLabel: 'SHA-256 Checksum',
+  });
+  assert.deepEqual(classifyReleaseAsset('checksums.sha256'), {
+    kind: 'checksum',
+    platformLabel: 'SHA-256 Checksum',
+  });
+});
+
+test('normalizeGitHubRelease sorts builds before checksums and filters unsafe download URLs', () => {
+  const normalized = normalizeGitHubRelease(
+    {
+      tag_name: 'v0.4.1',
+      name: 'FFsake v0.4.1',
+      published_at: '2026-12-16T06:15:03Z',
+      html_url: 'javascript:alert(1)',
+      prerelease: false,
+      body: 'Release notes',
+      assets: [
+        {
+          id: 1,
+          name: 'SHA256SUMS.txt',
+          size: 256,
+          download_count: 1,
+          content_type: 'text/plain',
+          browser_download_url: 'https://github.com/DoctorLestrange/FFsake/releases/download/v0.4.1/SHA256SUMS.txt',
+        },
+        {
+          id: 2,
+          name: 'evil.exe',
+          size: 99,
+          download_count: 0,
+          browser_download_url: 'javascript:alert(1)',
+        },
+        {
+          id: 3,
+          name: 'FFsake-v0.4.1-windows-x64.zip',
+          size: 16_000_000,
+          download_count: -4,
+          browser_download_url: 'https://github.com/DoctorLestrange/FFsake/releases/download/v0.4.1/FFsake-v0.4.1-windows-x64.zip',
+        },
+        {
+          id: 4,
+          name: 'FFsake-v0.4.1-windows-x64-setup.exe',
+          size: 13_000_000,
+          download_count: 5,
+          browser_download_url: 'https://github.com/DoctorLestrange/FFsake/releases/download/v0.4.1/FFsake-v0.4.1-windows-x64-setup.exe',
+        },
+      ],
+    },
+    'FFsake',
+  );
+
+  assert.ok(normalized);
+  assert.equal(normalized.htmlUrl, 'https://github.com/DoctorLestrange/FFsake/releases/tag/v0.4.1');
+  assert.deepEqual(
+    normalized.assets.map((a) => a.name),
+    [
+      'FFsake-v0.4.1-windows-x64-setup.exe',
+      'FFsake-v0.4.1-windows-x64.zip',
+      'SHA256SUMS.txt',
+    ],
+  );
+  assert.equal(normalized.assets[1].downloadCount, 0);
+  assert.equal(normalizeGitHubRelease({}, 'FFsake'), null);
 });
 

@@ -5,8 +5,19 @@ import {
   SNAPSHOT_PROFILE,
   SNAPSHOT_REPOS,
 } from '../data/githubSnapshot';
-import type { GitHubProfile, PortfolioApp, RawGitHubRepo } from '../types/portfolio';
-import { isExcludedRepo, mergeGitHubRepos, normalizeSafeUrl } from './repoUtils';
+import type {
+  GitHubProfile,
+  GitHubReleaseInfo,
+  PortfolioApp,
+  RawGitHubRepo,
+  RepoReleaseResult,
+} from '../types/portfolio';
+import {
+  isExcludedRepo,
+  mergeGitHubRepos,
+  normalizeGitHubRelease,
+  normalizeSafeUrl,
+} from './repoUtils';
 
 const CACHE_KEY = `gh_portfolio_cache_v3_${GITHUB_USERNAME}`;
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes to stay well within GitHub's 60 req/hr unauthenticated rate limit
@@ -308,5 +319,166 @@ export async function fetchRepoReadme(
     return text;
   } catch {
     return null;
+  }
+}
+
+interface CachedReleasePayload {
+  fetchedAt: number;
+  status: 'available' | 'none';
+  release?: GitHubReleaseInfo;
+}
+
+const RELEASE_CACHE_PREFIX = `gh_release_cache_v1_${GITHUB_USERNAME}_`;
+const releaseMemoryCache = new Map<string, CachedReleasePayload>();
+
+function readReleaseCache(repoName: string): CachedReleasePayload | null {
+  const key = repoName.toLowerCase();
+  const mem = releaseMemoryCache.get(key);
+  if (mem && Date.now() - mem.fetchedAt <= CACHE_TTL_MS) {
+    return mem;
+  }
+
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const storageKey = `${RELEASE_CACHE_PREFIX}${key}`;
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedReleasePayload>;
+    if (
+      typeof parsed?.fetchedAt !== 'number' ||
+      (parsed.status !== 'available' && parsed.status !== 'none') ||
+      (parsed.status === 'available' && !parsed.release?.tagName)
+    ) {
+      window.localStorage.removeItem(storageKey);
+      return null;
+    }
+    if (Date.now() - parsed.fetchedAt > CACHE_TTL_MS) {
+      return null;
+    }
+    const valid = parsed as CachedReleasePayload;
+    releaseMemoryCache.set(key, valid);
+    return valid;
+  } catch {
+    return null;
+  }
+}
+
+function writeReleaseCache(repoName: string, payload: CachedReleasePayload): void {
+  const key = repoName.toLowerCase();
+  releaseMemoryCache.set(key, payload);
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(`${RELEASE_CACHE_PREFIX}${key}`, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+}
+
+export function getRepoReleasesPageUrl(repoName: string): string {
+  return `https://github.com/${GITHUB_USERNAME}/${encodeURIComponent(repoName)}/releases`;
+}
+
+export async function fetchLatestRepoRelease(
+  repoName: string,
+  options: { isWebApp?: boolean; forceRefresh?: boolean; signal?: AbortSignal } = {},
+): Promise<RepoReleaseResult> {
+  const isWebApp = options.isWebApp === true;
+  const fallbackUrl = getRepoReleasesPageUrl(repoName);
+
+  if (!options.forceRefresh) {
+    const cached = readReleaseCache(repoName);
+    if (cached) {
+      if (cached.status === 'available' && cached.release) {
+        return {
+          status: 'available',
+          release: cached.release,
+          fetchedAt: cached.fetchedAt,
+          source: 'cache',
+        };
+      }
+      return {
+        status: 'none',
+        isWebApp,
+        fetchedAt: cached.fetchedAt,
+        source: 'cache',
+      };
+    }
+  }
+
+  const headers: HeadersInit = {
+    Accept: 'application/vnd.github+json',
+  };
+  const encodedRepo = encodeURIComponent(repoName);
+
+  try {
+    const latestRes = await fetchWithTimeout(
+      `https://api.github.com/repos/${GITHUB_USERNAME}/${encodedRepo}/releases/latest`,
+      { headers, signal: options.signal, timeoutMs: API_TIMEOUT_MS },
+    );
+
+    if (latestRes.status === 403 || latestRes.status === 429) {
+      return {
+        status: 'rate_limited',
+        message: 'GitHub API rate limit reached. Open the GitHub Releases page directly to download.',
+        fallbackUrl,
+      };
+    }
+
+    if (latestRes.ok) {
+      const payload = await latestRes.json();
+      const release = normalizeGitHubRelease(payload, repoName);
+      if (release) {
+        const fetchedAt = Date.now();
+        writeReleaseCache(repoName, { fetchedAt, status: 'available', release });
+        return { status: 'available', release, fetchedAt, source: 'live' };
+      }
+    }
+
+    if (latestRes.status === 404) {
+      // For web apps, avoid spending a second API call checking for prereleases.
+      if (!isWebApp) {
+        const listRes = await fetchWithTimeout(
+          `https://api.github.com/repos/${GITHUB_USERNAME}/${encodedRepo}/releases?per_page=1`,
+          { headers, signal: options.signal, timeoutMs: API_TIMEOUT_MS },
+        );
+        if (listRes.status === 403 || listRes.status === 429) {
+          return {
+            status: 'rate_limited',
+            message:
+              'GitHub API rate limit reached. Open the GitHub Releases page directly to download.',
+            fallbackUrl,
+          };
+        }
+        if (listRes.ok) {
+          const listPayload = await listRes.json();
+          if (Array.isArray(listPayload) && listPayload.length > 0) {
+            const first = listPayload[0];
+            if (!first?.draft) {
+              const release = normalizeGitHubRelease(first, repoName);
+              if (release) {
+                const fetchedAt = Date.now();
+                writeReleaseCache(repoName, { fetchedAt, status: 'available', release });
+                return { status: 'available', release, fetchedAt, source: 'live' };
+              }
+            }
+          }
+        }
+      }
+
+      const fetchedAt = Date.now();
+      writeReleaseCache(repoName, { fetchedAt, status: 'none' });
+      return { status: 'none', isWebApp, fetchedAt, source: 'live' };
+    }
+
+    throw new Error(`GitHub releases responded with ${latestRes.status}`);
+  } catch (err) {
+    if (options.signal?.aborted) {
+      throw err;
+    }
+    return {
+      status: 'error',
+      message: 'Could not reach GitHub Releases right now. Try again or open GitHub directly.',
+      fallbackUrl,
+    };
   }
 }

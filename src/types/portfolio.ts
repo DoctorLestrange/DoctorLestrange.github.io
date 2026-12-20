@@ -122,3 +122,56 @@ export interface MarkdownBlock {
   rows?: string[][];
   alignments?: MarkdownTableAlign[];
 }
+
+export type ReleaseAssetKind =
+  | 'installer'
+  | 'package'
+  | 'portable'
+  | 'archive'
+  | 'checksum'
+  | 'other';
+
+export interface GitHubReleaseAsset {
+  id: number;
+  name: string;
+  sizeBytes: number;
+  downloadCount: number;
+  contentType: string;
+  downloadUrl: string;
+  kind: ReleaseAssetKind;
+  platformLabel: string;
+}
+
+export interface GitHubReleaseInfo {
+  tagName: string;
+  name: string;
+  publishedAt: string | null;
+  htmlUrl: string;
+  prerelease: boolean;
+  body: string;
+  assets: GitHubReleaseAsset[];
+}
+
+export type RepoReleaseResult =
+  | {
+      status: 'available';
+      release: GitHubReleaseInfo;
+      fetchedAt: number;
+      source: 'live' | 'cache';
+    }
+  | {
+      status: 'none';
+      isWebApp: boolean;
+      fetchedAt: number;
+      source: 'live' | 'cache';
+    }
+  | {
+      status: 'rate_limited';
+      message: string;
+      fallbackUrl: string;
+    }
+  | {
+      status: 'error';
+      message: string;
+      fallbackUrl: string;
+    };
