@@ -18,14 +18,15 @@ import {
   parseMarkdownBlocks,
 } from './repoUtils';
 
-test('mergeGitHubRepos enriches all 20 snapshot repositories and ranks flagship apps first', () => {
+test('mergeGitHubRepos enriches all 21 snapshot repositories and ranks flagship apps first', () => {
   const apps = mergeGitHubRepos(SNAPSHOT_REPOS, SNAPSHOT_REPOS);
-  assert.equal(apps.length, 20);
+  assert.equal(apps.length, 21);
   assert.equal(apps[0].name, 'Billuminati');
   assert.equal(apps[1].name, 'SvagView');
   assert.equal(apps[2].name, 'Netorious');
-  assert.equal(apps[3].name, 'FFsake');
+  assert.equal(apps[3].name, 'Syncubus');
   assert.equal(apps[1].license, 'MIT / Apache-2.0');
+  assert.equal(apps[3].license, 'GPL-3.0');
   assert.ok(apps.slice(0, 4).every((app) => Boolean(app.featuredImage)));
 });
 
@@ -73,7 +74,7 @@ test('mergeGitHubRepos excludes user site repo, private repos, forks, and archiv
   );
 
   const fallbackWhenOnlyExcluded = mergeGitHubRepos([userSite, privateRepo], SNAPSHOT_REPOS);
-  assert.equal(fallbackWhenOnlyExcluded.length, 20);
+  assert.equal(fallbackWhenOnlyExcluded.length, 21);
 });
 
 test('enrichRepo gracefully infers platform and category for brand-new unseen repositories', () => {
@@ -121,7 +122,7 @@ test('filterAndSortApps filters by platform, category, live demo, language, and 
     query: '',
     sort: 'featured',
   });
-  assert.equal(androidApps.length, 4);
+  assert.equal(androidApps.length, 5);
   assert.ok(androidApps.every((a) => a.platform === 'Android'));
 
   const liveDemos = filterAndSortApps(apps, {
@@ -154,17 +155,17 @@ test('filterAndSortApps filters by platform, category, live demo, language, and 
   );
 });
 
-test('computePortfolioStats calculates exact aggregate metrics across all 20 apps', () => {
+test('computePortfolioStats calculates exact aggregate metrics across all 21 apps', () => {
   const apps = mergeGitHubRepos(SNAPSHOT_REPOS, SNAPSHOT_REPOS);
   const stats = computePortfolioStats(apps);
 
-  assert.equal(stats.totalApps, 20);
+  assert.equal(stats.totalApps, 21);
   assert.equal(stats.liveWebDemos, 8);
   assert.equal(stats.languagesCount, 7);
   assert.equal(stats.platformBreakdown.Web, 8);
-  assert.equal(stats.platformBreakdown.Android, 4);
+  assert.equal(stats.platformBreakdown.Android, 5);
   assert.equal(stats.platformBreakdown.Desktop, 8);
-  assert.equal(stats.totalStars, 47);
+  assert.equal(stats.totalStars, 48);
 });
 
 test('buildAppFamilies pairs all 6 cross-platform companion ecosystems cleanly', () => {
@@ -189,7 +190,7 @@ test('buildStructuredDataJsonLd outputs valid Schema.org ProfilePage and Softwar
   assert.equal(parsed['@context'], 'https://schema.org');
   assert.equal(parsed['@graph'][0]['@type'], 'ProfilePage');
   assert.equal(parsed['@graph'][1]['@type'], 'ItemList');
-  assert.equal(parsed['@graph'][1].numberOfItems, 20);
+  assert.equal(parsed['@graph'][1].numberOfItems, 21);
   assert.equal(parsed['@graph'][1].itemListElement[0].item['@type'], 'SoftwareApplication');
 });
 
@@ -343,8 +344,8 @@ test('enrichRepo neutralizes unsafe html_url schemes and clamps negative star co
 test('mergeGitHubRepos falls back cleanly to snapshot when live API returns empty or null', () => {
   const fromEmpty = mergeGitHubRepos([], SNAPSHOT_REPOS);
   const fromNull = mergeGitHubRepos(null, SNAPSHOT_REPOS);
-  assert.equal(fromEmpty.length, 20);
-  assert.equal(fromNull.length, 20);
+  assert.equal(fromEmpty.length, 21);
+  assert.equal(fromNull.length, 21);
 });
 
 test('formatFileSize formats bytes, KB, MB, and GB cleanly', () => {
@@ -371,6 +372,26 @@ test('classifyReleaseAsset categorizes real build and checksum filenames accurat
   assert.deepEqual(classifyReleaseAsset('Billuminati-v0.2.1.apk'), {
     kind: 'package',
     platformLabel: 'Android APK',
+  });
+  assert.deepEqual(classifyReleaseAsset('syncubus_v0.2.2-oss-arm64-v8a-release.apk'), {
+    kind: 'package',
+    platformLabel: 'Android APK (arm64-v8a)',
+  });
+  assert.deepEqual(classifyReleaseAsset('syncubus_v0.2.2-oss-armeabi-v7a-release.apk'), {
+    kind: 'package',
+    platformLabel: 'Android APK (armeabi-v7a)',
+  });
+  assert.deepEqual(classifyReleaseAsset('syncubus_v0.2.2-oss-x86_64-release.apk'), {
+    kind: 'package',
+    platformLabel: 'Android APK (x86_64)',
+  });
+  assert.deepEqual(classifyReleaseAsset('syncubus_v0.2.2-oss-x86-release.apk'), {
+    kind: 'package',
+    platformLabel: 'Android APK (x86)',
+  });
+  assert.deepEqual(classifyReleaseAsset('syncubus_v0.2.2-oss-universal-release.apk'), {
+    kind: 'package',
+    platformLabel: 'Android APK (universal)',
   });
   assert.deepEqual(classifyReleaseAsset('ClockBlock-v0.1.aab'), {
     kind: 'package',

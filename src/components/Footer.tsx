@@ -12,7 +12,7 @@ export function Footer() {
         <div>
           <p className="font-display text-base font-bold text-[#F5F5F7]">DoctorLestrange</p>
           <p className="mt-1 text-xs text-[#71717A]">
-            Open-source offline-first applications · MIT &amp; Apache licensed
+            Open-source offline-first applications · MIT, Apache &amp; GPLv3 licensed
           </p>
         </div>
 

@@ -658,6 +658,21 @@ export function classifyReleaseAsset(fileName: string): {
   }
 
   if (lower.endsWith('.apk')) {
+    if (/(?:^|[^a-z0-9])(arm64[-_]?v8a|arm64|aarch64)(?:$|[^a-z0-9])/.test(lower)) {
+      return { kind: 'package', platformLabel: 'Android APK (arm64-v8a)' };
+    }
+    if (/(?:^|[^a-z0-9])(armeabi[-_]?v7a|armv7)(?:$|[^a-z0-9])/.test(lower)) {
+      return { kind: 'package', platformLabel: 'Android APK (armeabi-v7a)' };
+    }
+    if (/(?:^|[^a-z0-9])(x86[-_]?64|amd64)(?:$|[^a-z0-9])/.test(lower)) {
+      return { kind: 'package', platformLabel: 'Android APK (x86_64)' };
+    }
+    if (/(?:^|[^a-z0-9])x86(?:$|[^a-z0-9])/.test(lower)) {
+      return { kind: 'package', platformLabel: 'Android APK (x86)' };
+    }
+    if (/(?:^|[^a-z0-9])universal(?:$|[^a-z0-9])/.test(lower)) {
+      return { kind: 'package', platformLabel: 'Android APK (universal)' };
+    }
     return { kind: 'package', platformLabel: 'Android APK' };
   }
   if (lower.endsWith('.aab')) {

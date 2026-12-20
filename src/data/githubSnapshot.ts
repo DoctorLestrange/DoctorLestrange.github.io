@@ -9,11 +9,11 @@ export const HERO_ARTWORK_PATH = '/src/assets/images/hero_studio_monolith_179663
 export const SNAPSHOT_PROFILE: GitHubProfile = {
   login: 'DoctorLestrange',
   name: 'DoctorLestrange',
-  bio: 'Hobbyist developer making personal-use apps and sharing them with everyone. Feedback and contributions are very welcome.',
+  bio: 'Hobbyist developer making personal-use apps and sharing them with everyone.',
   avatarUrl: 'https://avatars.githubusercontent.com/u/358145295?v=4',
   htmlUrl: GITHUB_PROFILE_URL,
   repositoriesUrl: GITHUB_REPOS_URL,
-  publicRepos: 21,
+  publicRepos: 22,
   followers: 1,
   following: 0,
 };
@@ -127,7 +127,6 @@ export const CURATED_APP_METADATA: Record<string, CuratedAppMetadata> = {
     tagline: 'Native Rust FFmpeg command studio with FFprobe & saved profiles',
     platform: 'Desktop',
     category: 'Media & Vector',
-    featuredRank: 4,
     featuredImage: '/src/assets/images/featured_ffsake_1797735451924.jpg',
     featuredImageAlt:
       'Precision-machined dark anodized aluminum cinema aperture blades and smoked glass filter plates with warm amber rim light',
@@ -138,6 +137,23 @@ export const CURATED_APP_METADATA: Record<string, CuratedAppMetadata> = {
     ],
     schemaCategory: 'MultimediaApplication',
     operatingSystem: 'Windows, macOS, Linux',
+  },
+  Syncubus: {
+    displayName: 'Syncubus',
+    tagline: 'Encrypted Android cloud file manager & sync client powered by rclone',
+    platform: 'Android',
+    category: 'Security & Privacy',
+    featuredRank: 4,
+    featuredImage: '/src/assets/images/featured_syncubus_1797786157256.jpg',
+    featuredImageAlt:
+      'Interlocking dark anodized aluminum vault prisms and smoked glass layers joined by brushed brass arcs with a warm amber core glow',
+    highlights: [
+      'Powered by rclone v1.76.1 with Google Drive, OneDrive, Dropbox, S3, SFTP, WebDAV & crypt remotes',
+      'Non-recoverable Argon2id + AES-256-GCM password vault with auto-lock and disabled cloud backups',
+      'Recursive & cross-remote search, scheduled sync tasks, SAF storage, and HTTP/WebDAV/FTP/DLNA serving',
+    ],
+    schemaCategory: 'SecurityApplication',
+    operatingSystem: 'Android 6.0+',
   },
   Netorious: {
     displayName: 'Netorious',
@@ -767,5 +783,26 @@ export const SNAPSHOT_REPOS: RawGitHubRepo[] = [
     size: 207,
     default_branch: 'main',
     html_url: 'https://github.com/DoctorLestrange/BatShift',
+  },
+  {
+    id: 1503433138,
+    name: 'Syncubus',
+    description:
+      'Browse, manage, and sync cloud storage remotes on Android using rclone.',
+    language: 'Kotlin',
+    stargazers_count: 1,
+    forks_count: 0,
+    homepage: '',
+    topics: [],
+    license: { spdx_id: 'GPL-3.0', name: 'GNU General Public License v3.0' },
+    created_at: '2026-12-19T16:03:51Z',
+    updated_at: '2026-12-20T16:36:05Z',
+    pushed_at: '2026-12-20T16:48:18Z',
+    fork: false,
+    archived: false,
+    private: false,
+    size: 3602,
+    default_branch: 'main',
+    html_url: 'https://github.com/DoctorLestrange/Syncubus',
   },
 ];

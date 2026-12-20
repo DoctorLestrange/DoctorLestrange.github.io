@@ -50,7 +50,7 @@ export function FeaturedBento({ apps, onSelectApp, onOpenDownloads }: FeaturedBe
         </div>
         <p className="text-sm text-[#A1A1AA] max-w-[44ch]">
           Four standout builds spanning browser-local GST invoicing, native Rust SVG viewing,
-          one-click Windows network switching, and FFmpeg command workflows.
+          one-click Windows network switching, and encrypted Android cloud sync.
         </p>
       </div>
 

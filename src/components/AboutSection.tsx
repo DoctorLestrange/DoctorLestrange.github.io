@@ -16,12 +16,12 @@ const PRINCIPLES = [
   {
     index: '02.',
     title: 'Right Runtime for the Job',
-    body: 'Rust and Slint for instant desktop rendering, Kotlin and Jetpack Compose for zero-permission Android apps, and TypeScript for portable browser studios.',
+    body: 'Rust and Slint for instant desktop rendering, Kotlin for native Android apps, and TypeScript for portable browser studios.',
   },
   {
     index: '03.',
     title: 'Open Source Without Friction',
-    body: 'Built first to solve real personal workflows cleanly, then published openly under permissive licenses so anyone can inspect, fork, or use them freely.',
+    body: 'Built first to solve real personal workflows cleanly, then published openly under open-source licenses so anyone can inspect, fork, or use them freely.',
   },
 ];
 

@@ -113,7 +113,7 @@ export function HeroSection({ profile, stats }: HeroSectionProps) {
 
               <div className="absolute inset-x-0 bottom-0 px-5 py-4 sm:px-6 sm:py-5 flex items-end justify-between gap-4">
                 <p className="text-xs sm:text-[13px] font-medium text-[#E4E4E7]">
-                  Offline-first · Zero telemetry · MIT &amp; Apache Open Source
+                  Offline-first · Zero telemetry · Open Source (MIT, Apache &amp; GPLv3)
                 </p>
               </div>
             </div>
