@@ -114,7 +114,7 @@ export interface FilterState {
 export type MarkdownTableAlign = 'left' | 'center' | 'right';
 
 export interface MarkdownBlock {
-  type: 'h1' | 'h2' | 'h3' | 'paragraph' | 'list' | 'code' | 'table';
+  type: 'h1' | 'h2' | 'h3' | 'paragraph' | 'list' | 'code' | 'table' | 'hr';
   content: string;
   items?: string[];
   language?: string;

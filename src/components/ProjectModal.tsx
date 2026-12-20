@@ -398,6 +398,14 @@ export function ProjectModal({ app, companions, onClose, onSelectApp }: ProjectM
                           </ul>
                         );
                       }
+                      if (block.type === 'hr') {
+                        return (
+                          <hr
+                            key={index}
+                            className="my-4 border-0 border-t border-white/[0.1]"
+                          />
+                        );
+                      }
                       if (block.type === 'code') {
                         return (
                           <pre

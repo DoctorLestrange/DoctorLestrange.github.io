@@ -258,6 +258,27 @@ test('parseMarkdownBlocks skips overflow rows past table cap without leaking raw
   assert.equal(blocks[1].content, 'After table.');
 });
 
+test('parseMarkdownBlocks converts horizontal rules into hr blocks without swallowing paragraphs', () => {
+  const sample = `
+---
+Intro text
+---
+***
+___
+- - -
+Section two
+---
+`;
+
+  const blocks = parseMarkdownBlocks(sample, 2);
+  assert.deepEqual(
+    blocks.map((b) => b.type),
+    ['paragraph', 'hr', 'paragraph'],
+  );
+  assert.equal(blocks[0].content, 'Intro text');
+  assert.equal(blocks[2].content, 'Section two');
+});
+
 test('parseMarkdownBlocks strips HTML/badges safely and extracts structured blocks', () => {
   const sample = `
 # Billuminati

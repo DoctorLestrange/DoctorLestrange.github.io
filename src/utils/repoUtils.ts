@@ -455,6 +455,10 @@ function isTableStart(lines: string[], index: number): boolean {
   return headers.length > 0 && parseTableDelimiterRow(delimiterLine, headers.length) !== null;
 }
 
+function isHorizontalRule(line: string): boolean {
+  return /^(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$/.test(line.trim());
+}
+
 const MAX_TABLE_ROWS = 20;
 
 /**
@@ -467,9 +471,10 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
 
   const lines = cleaned.split('\n');
   const blocks: MarkdownBlock[] = [];
+  let contentBlockCount = 0;
   let i = 0;
 
-  while (i < lines.length && blocks.length < maxBlocks) {
+  while (i < lines.length && contentBlockCount < maxBlocks) {
     const line = lines[i].trim();
     if (!line) {
       i += 1;
@@ -478,6 +483,14 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
 
     // Skip badge-only image lines
     if (/^(\[!\[.*?\]\(.*?\)\]\(.*?\)\s*)+$/.test(line) || /^!\[.*?\]\(.*?\)$/.test(line)) {
+      i += 1;
+      continue;
+    }
+
+    if (isHorizontalRule(line)) {
+      if (blocks.length > 0 && blocks[blocks.length - 1].type !== 'hr') {
+        blocks.push({ type: 'hr', content: '' });
+      }
       i += 1;
       continue;
     }
@@ -493,24 +506,28 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
       i += 1;
       if (codeLines.length > 0) {
         blocks.push({ type: 'code', content: codeLines.join('\n').trim(), language });
+        contentBlockCount += 1;
       }
       continue;
     }
 
     if (line.startsWith('### ')) {
       blocks.push({ type: 'h3', content: stripInlineMarkdown(line.slice(4)) });
+      contentBlockCount += 1;
       i += 1;
       continue;
     }
 
     if (line.startsWith('## ')) {
       blocks.push({ type: 'h2', content: stripInlineMarkdown(line.slice(3)) });
+      contentBlockCount += 1;
       i += 1;
       continue;
     }
 
     if (line.startsWith('# ')) {
       blocks.push({ type: 'h1', content: stripInlineMarkdown(line.slice(2)) });
+      contentBlockCount += 1;
       i += 1;
       continue;
     }
@@ -522,6 +539,7 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
         i += 1;
       }
       blocks.push({ type: 'list', content: '', items: items.slice(0, 8) });
+      contentBlockCount += 1;
       continue;
     }
 
@@ -538,7 +556,8 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
           !rowLine.includes('|') ||
           rowLine.startsWith('#') ||
           rowLine.startsWith('```') ||
-          /^[-*+]\s+/.test(rowLine)
+          /^[-*+]\s+/.test(rowLine) ||
+          isHorizontalRule(rowLine)
         ) {
           break;
         }
@@ -558,7 +577,8 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
           !extraLine.includes('|') ||
           extraLine.startsWith('#') ||
           extraLine.startsWith('```') ||
-          /^[-*+]\s+/.test(extraLine)
+          /^[-*+]\s+/.test(extraLine) ||
+          isHorizontalRule(extraLine)
         ) {
           break;
         }
@@ -566,6 +586,7 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
       }
 
       blocks.push({ type: 'table', content: '', headers, rows, alignments });
+      contentBlockCount += 1;
       continue;
     }
 
@@ -577,6 +598,7 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
       !lines[i].trim().startsWith('#') &&
       !lines[i].trim().startsWith('```') &&
       !/^[-*+]\s+/.test(lines[i].trim()) &&
+      !isHorizontalRule(lines[i].trim()) &&
       !isTableStart(lines, i)
     ) {
       paraLines.push(lines[i].trim());
@@ -585,7 +607,12 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
     const text = stripInlineMarkdown(paraLines.join(' '));
     if (text) {
       blocks.push({ type: 'paragraph', content: text });
+      contentBlockCount += 1;
     }
+  }
+
+  while (blocks.length > 0 && blocks[blocks.length - 1].type === 'hr') {
+    blocks.pop();
   }
 
   return blocks;
