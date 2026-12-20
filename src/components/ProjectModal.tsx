@@ -408,6 +408,54 @@ export function ProjectModal({ app, companions, onClose, onSelectApp }: ProjectM
                           </pre>
                         );
                       }
+                      if (block.type === 'table' && block.headers && block.rows) {
+                        const alignClass = (colIdx: number) => {
+                          const align = block.alignments?.[colIdx];
+                          if (align === 'center') return 'text-center';
+                          if (align === 'right') return 'text-right';
+                          return 'text-left';
+                        };
+                        return (
+                          <div
+                            key={index}
+                            className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#070709]"
+                          >
+                            <table className="w-full border-collapse text-xs">
+                              <thead className="bg-white/[0.04] border-b border-white/[0.08]">
+                                <tr>
+                                  {block.headers.map((header, colIdx) => (
+                                    <th
+                                      key={colIdx}
+                                      scope="col"
+                                      className={`px-3.5 py-2.5 font-semibold text-[#F5F5F7] whitespace-nowrap ${alignClass(colIdx)}`}
+                                    >
+                                      {header}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-white/[0.06]">
+                                {block.rows.map((row, rowIdx) => (
+                                  <tr key={rowIdx}>
+                                    {row.map((cell, colIdx) => (
+                                      <td
+                                        key={colIdx}
+                                        className={`px-3.5 py-2.5 align-top leading-relaxed ${
+                                          colIdx === 0
+                                            ? 'text-[#E4E4E7] font-medium'
+                                            : 'text-[#A1A1AA]'
+                                        } ${alignClass(colIdx)}`}
+                                      >
+                                        {cell}
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        );
+                      }
                       return <p key={index}>{block.content}</p>;
                     })}
                   </div>

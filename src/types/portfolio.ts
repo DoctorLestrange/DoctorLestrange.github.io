@@ -111,9 +111,14 @@ export interface FilterState {
   sort: SortOption;
 }
 
+export type MarkdownTableAlign = 'left' | 'center' | 'right';
+
 export interface MarkdownBlock {
-  type: 'h1' | 'h2' | 'h3' | 'paragraph' | 'list' | 'code';
+  type: 'h1' | 'h2' | 'h3' | 'paragraph' | 'list' | 'code' | 'table';
   content: string;
   items?: string[];
   language?: string;
+  headers?: string[];
+  rows?: string[][];
+  alignments?: MarkdownTableAlign[];
 }

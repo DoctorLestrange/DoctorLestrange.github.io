@@ -5,6 +5,7 @@ import type {
   FilterState,
   GitHubProfile,
   MarkdownBlock,
+  MarkdownTableAlign,
   PlatformTarget,
   PortfolioApp,
   PortfolioStats,
@@ -386,6 +387,76 @@ function stripHtmlOutsideCode(markdown: string): string {
     .join('');
 }
 
+function splitTableRow(line: string): string[] {
+  let trimmed = line.trim();
+  if (trimmed.startsWith('|')) {
+    trimmed = trimmed.slice(1);
+  }
+  if (trimmed.endsWith('|') && !isEscapedChar(trimmed, trimmed.length - 1)) {
+    trimmed = trimmed.slice(0, -1);
+  }
+
+  const cells: string[] = [];
+  let current = '';
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i];
+    if (ch === '\\' && i + 1 < trimmed.length && trimmed[i + 1] === '|') {
+      current += '|';
+      i += 1;
+      continue;
+    }
+    if (ch === '|') {
+      cells.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function isEscapedChar(input: string, index: number): boolean {
+  let backslashes = 0;
+  for (let i = index - 1; i >= 0 && input[i] === '\\'; i -= 1) {
+    backslashes += 1;
+  }
+  return backslashes % 2 === 1;
+}
+
+function parseTableDelimiterRow(
+  line: string,
+  expectedCols: number,
+): MarkdownTableAlign[] | null {
+  if (!line.includes('|') || expectedCols === 0) return null;
+  const cells = splitTableRow(line);
+  if (cells.length !== expectedCols) return null;
+
+  const alignments: MarkdownTableAlign[] = [];
+  for (const cell of cells) {
+    if (!/^:?-+:?$/.test(cell)) return null;
+    if (cell.startsWith(':') && cell.endsWith(':')) {
+      alignments.push('center');
+    } else if (cell.endsWith(':')) {
+      alignments.push('right');
+    } else {
+      alignments.push('left');
+    }
+  }
+  return alignments;
+}
+
+function isTableStart(lines: string[], index: number): boolean {
+  if (index + 1 >= lines.length) return false;
+  const headerLine = lines[index].trim();
+  const delimiterLine = lines[index + 1].trim();
+  if (!headerLine.includes('|') || !delimiterLine.includes('|')) return false;
+  const headers = splitTableRow(headerLine);
+  return headers.length > 0 && parseTableDelimiterRow(delimiterLine, headers.length) !== null;
+}
+
+const MAX_TABLE_ROWS = 20;
+
 /**
  * Pure, safe markdown-to-block parser for README previews (no raw HTML injection).
  */
@@ -454,6 +525,50 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
       continue;
     }
 
+    if (isTableStart(lines, i)) {
+      const headers = splitTableRow(line).map(stripInlineMarkdown);
+      const alignments = parseTableDelimiterRow(lines[i + 1].trim(), headers.length) ?? [];
+      i += 2;
+
+      const rows: string[][] = [];
+      while (i < lines.length && rows.length < MAX_TABLE_ROWS) {
+        const rowLine = lines[i].trim();
+        if (
+          !rowLine ||
+          !rowLine.includes('|') ||
+          rowLine.startsWith('#') ||
+          rowLine.startsWith('```') ||
+          /^[-*+]\s+/.test(rowLine)
+        ) {
+          break;
+        }
+        const rawCells = splitTableRow(rowLine);
+        const normalizedRow = headers.map((_, colIdx) =>
+          stripInlineMarkdown(rawCells[colIdx] ?? ''),
+        );
+        rows.push(normalizedRow);
+        i += 1;
+      }
+
+      // Skip any remaining rows of the same table so they aren't parsed as a paragraph
+      while (i < lines.length) {
+        const extraLine = lines[i].trim();
+        if (
+          !extraLine ||
+          !extraLine.includes('|') ||
+          extraLine.startsWith('#') ||
+          extraLine.startsWith('```') ||
+          /^[-*+]\s+/.test(extraLine)
+        ) {
+          break;
+        }
+        i += 1;
+      }
+
+      blocks.push({ type: 'table', content: '', headers, rows, alignments });
+      continue;
+    }
+
     // Collect contiguous paragraph lines
     const paraLines: string[] = [];
     while (
@@ -461,7 +576,8 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
       lines[i].trim() &&
       !lines[i].trim().startsWith('#') &&
       !lines[i].trim().startsWith('```') &&
-      !/^[-*+]\s+/.test(lines[i].trim())
+      !/^[-*+]\s+/.test(lines[i].trim()) &&
+      !isTableStart(lines, i)
     ) {
       paraLines.push(lines[i].trim());
       i += 1;

@@ -205,6 +205,59 @@ fn wrap(v: Vec<String>) -> Option<usize> { Some(v.len()) }
   assert.ok(blocks.some((b) => b.type === 'code' && b.content.includes('Vec<String>')));
 });
 
+test('parseMarkdownBlocks parses GFM tables with alignments, inline markdown, and escaped pipes', () => {
+  const sample = `
+## Downloads
+| Platform | Download | Size |
+| :--- | :---: | ---: |
+| **Windows Installer** | \`FFsake-setup.exe\` | 12 MB |
+| [Linux](https://example.com) | \`a \\| b\` | 9 MB |
+| ShortRow |
+
+Next paragraph after table.
+`;
+
+  const blocks = parseMarkdownBlocks(sample);
+  assert.equal(blocks[0].type, 'h2');
+  assert.equal(blocks[1].type, 'table');
+  assert.deepEqual(blocks[1].headers, ['Platform', 'Download', 'Size']);
+  assert.deepEqual(blocks[1].alignments, ['left', 'center', 'right']);
+  assert.deepEqual(blocks[1].rows, [
+    ['Windows Installer', 'FFsake-setup.exe', '12 MB'],
+    ['Linux', 'a | b', '9 MB'],
+    ['ShortRow', '', ''],
+  ]);
+  assert.equal(blocks[2].type, 'paragraph');
+  assert.equal(blocks[2].content, 'Next paragraph after table.');
+});
+
+test('parseMarkdownBlocks does not swallow tables following a paragraph with no blank line', () => {
+  const sample = `
+Summary line
+| Key | Value |
+| --- | --- |
+| A | 1 |
+`;
+
+  const blocks = parseMarkdownBlocks(sample);
+  assert.equal(blocks[0].type, 'paragraph');
+  assert.equal(blocks[0].content, 'Summary line');
+  assert.equal(blocks[1].type, 'table');
+  assert.deepEqual(blocks[1].rows, [['A', '1']]);
+});
+
+test('parseMarkdownBlocks skips overflow rows past table cap without leaking raw markdown', () => {
+  const header = '| Col | Val |\n| --- | --- |\n';
+  const rows = Array.from({ length: 25 }, (_, i) => `| R${i} | V${i} |`).join('\n');
+  const sample = `${header}${rows}\n\nAfter table.`;
+
+  const blocks = parseMarkdownBlocks(sample);
+  assert.equal(blocks[0].type, 'table');
+  assert.equal(blocks[0].rows?.length, 20);
+  assert.equal(blocks[1].type, 'paragraph');
+  assert.equal(blocks[1].content, 'After table.');
+});
+
 test('parseMarkdownBlocks strips HTML/badges safely and extracts structured blocks', () => {
   const sample = `
 # Billuminati
