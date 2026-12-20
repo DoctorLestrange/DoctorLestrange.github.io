@@ -1,15 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUpRight, Check, Copy, ExternalLink, Star, Terminal, X } from 'lucide-react';
-import type { MarkdownBlock, PortfolioApp } from '../types/portfolio';
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  FileCheck2,
+  Globe,
+  Package,
+  RefreshCw,
+  Star,
+  Terminal,
+  X,
+} from 'lucide-react';
+import type { MarkdownBlock, PortfolioApp, RepoReleaseResult } from '../types/portfolio';
 import { copyTextToClipboard } from '../utils/clipboard';
-import { fetchRepoReadme } from '../utils/githubService';
-import { formatShortDate, parseMarkdownBlocks } from '../utils/repoUtils';
+import {
+  fetchLatestRepoRelease,
+  fetchRepoReadme,
+  getRepoReleasesPageUrl,
+} from '../utils/githubService';
+import { formatFileSize, formatShortDate, parseMarkdownBlocks } from '../utils/repoUtils';
 import { CategoryEmblem } from './CategoryEmblem';
 
 interface ProjectModalProps {
   app: PortfolioApp | null;
   companions: PortfolioApp[];
+  autoOpenDownloads?: boolean;
   onClose: () => void;
   onSelectApp: (app: PortfolioApp) => void;
 }
@@ -17,17 +35,70 @@ interface ProjectModalProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function ProjectModal({ app, companions, onClose, onSelectApp }: ProjectModalProps) {
+export function ProjectModal({
+  app,
+  companions,
+  autoOpenDownloads = false,
+  onClose,
+  onSelectApp,
+}: ProjectModalProps) {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [readmeBlocks, setReadmeBlocks] = useState<MarkdownBlock[]>([]);
   const [readmeState, setReadmeState] = useState<'idle' | 'loading' | 'loaded' | 'empty'>('idle');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
+  const [showDownloads, setShowDownloads] = useState(false);
+  const [downloadsLoading, setDownloadsLoading] = useState(false);
+  const [releaseResult, setReleaseResult] = useState<RepoReleaseResult | null>(null);
+
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const downloadsSectionRef = useRef<HTMLDivElement | null>(null);
+  const releaseControllerRef = useRef<AbortController | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const isOpen = app !== null;
+
+  const loadDownloads = useCallback(
+    async (targetApp: PortfolioApp, forceRefresh = false) => {
+      releaseControllerRef.current?.abort();
+      const controller = new AbortController();
+      releaseControllerRef.current = controller;
+
+      setShowDownloads(true);
+      setDownloadsLoading(true);
+      if (forceRefresh) {
+        setReleaseResult(null);
+      }
+
+      try {
+        const result = await fetchLatestRepoRelease(targetApp.name, {
+          isWebApp: targetApp.platform === 'Web',
+          forceRefresh,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        setReleaseResult(result);
+      } catch {
+        // Ignore abort errors
+      } finally {
+        if (!controller.signal.aborted) {
+          setDownloadsLoading(false);
+        }
+      }
+    },
+    [],
+  );
+
+  const handleViewDownloadsClick = () => {
+    if (!app) return;
+    if (!showDownloads || !releaseResult) {
+      void loadDownloads(app, false);
+    }
+    window.requestAnimationFrame(() => {
+      downloadsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  };
 
   // Capture and restore focus + lock body scroll across the full modal open lifecycle
   useEffect(() => {
@@ -84,10 +155,18 @@ export function ProjectModal({ app, companions, onClose, onSelectApp }: ProjectM
     }
     setCopyStatus('idle');
     setHeroImgFailed(false);
+    releaseControllerRef.current?.abort();
+    setShowDownloads(autoOpenDownloads);
+    setDownloadsLoading(false);
+    setReleaseResult(null);
     if (dialogRef.current) {
       dialogRef.current.scrollTop = 0;
     }
     closeButtonRef.current?.focus();
+
+    if (autoOpenDownloads) {
+      void loadDownloads(app, false);
+    }
 
     const controller = new AbortController();
     setReadmeState('loading');
@@ -112,8 +191,9 @@ export function ProjectModal({ app, companions, onClose, onSelectApp }: ProjectM
 
     return () => {
       controller.abort();
+      releaseControllerRef.current?.abort();
     };
-  }, [app]);
+  }, [app, autoOpenDownloads, loadDownloads]);
 
   const handleCopyClone = async () => {
     if (!app) return;
@@ -249,20 +329,293 @@ export function ProjectModal({ app, companions, onClose, onSelectApp }: ProjectM
                   </a>
                 )}
 
-                <a
-                  href={app.htmlUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={handleViewDownloadsClick}
+                  aria-expanded={showDownloads}
+                  aria-controls="modal-downloads-panel"
                   className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] ${
                     app.homepage
                       ? 'text-[#F5F5F7] bg-[#14141A] hover:bg-[#1C1C24] border border-white/[0.12]'
                       : 'text-[#070709] bg-[#F2B705] hover:bg-[#FFCA28]'
                   }`}
                 >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>View Downloads</span>
+                </button>
+
+                <a
+                  href={app.htmlUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-[#F5F5F7] bg-[#14141A] hover:bg-[#1C1C24] border border-white/[0.12] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705]"
+                >
                   <span>View Source on GitHub</span>
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>
               </div>
+
+              {/* Live GitHub Release Downloads Panel */}
+              {showDownloads && (
+                <div
+                  id="modal-downloads-panel"
+                  ref={downloadsSectionRef}
+                  aria-live="polite"
+                  className="mt-6 rounded-xl border border-white/[0.1] bg-[#070709] p-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
+                    <div className="flex items-center gap-2">
+                      <Package className="w-4 h-4 text-[#F2B705] shrink-0" aria-hidden="true" />
+                      <h3 className="font-display text-sm font-semibold text-[#F5F5F7]">
+                        Latest release downloads
+                      </h3>
+                      {releaseResult?.status === 'available' && (
+                        <span className="font-mono text-[11px] font-medium text-[#F2B705] bg-[#F2B705]/10 border border-[#F2B705]/25 px-2 py-0.5 rounded-md">
+                          {releaseResult.release.tagName}
+                        </span>
+                      )}
+                      {releaseResult?.status === 'available' &&
+                        releaseResult.release.prerelease && (
+                          <span className="text-[11px] text-[#D4D4D8] bg-white/[0.07] px-2 py-0.5 rounded-md">
+                            Pre-release
+                          </span>
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-3 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => void loadDownloads(app, true)}
+                        disabled={downloadsLoading}
+                        aria-label="Refresh latest release links from GitHub"
+                        className="inline-flex items-center gap-1.5 text-[#A1A1AA] hover:text-[#F5F5F7] disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] rounded-sm"
+                      >
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 ${downloadsLoading ? 'animate-spin text-[#F2B705]' : ''}`}
+                          aria-hidden="true"
+                        />
+                        <span>Refresh</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowDownloads(false)}
+                        className="text-[#71717A] hover:text-[#D4D4D8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] rounded-sm"
+                      >
+                        Hide
+                      </button>
+                    </div>
+                  </div>
+
+                  {downloadsLoading && (
+                    <div className="pt-4 space-y-2.5" aria-label="Fetching live release downloads">
+                      <div className="h-11 w-full rounded-lg bg-white/[0.05] animate-pulse" />
+                      <div className="h-11 w-full rounded-lg bg-white/[0.04] animate-pulse" />
+                      <p className="text-xs text-[#71717A] pt-1">
+                        Fetching latest direct download links from GitHub Releases…
+                      </p>
+                    </div>
+                  )}
+
+                  {!downloadsLoading && releaseResult?.status === 'available' && (() => {
+                    const { release } = releaseResult;
+                    const primaryAssets = release.assets.filter((a) => a.kind !== 'checksum');
+                    const checksumAssets = release.assets.filter((a) => a.kind === 'checksum');
+
+                    return (
+                      <div className="pt-4 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A1A1AA]">
+                          <div>
+                            <span className="text-[#E4E4E7] font-medium">{release.name}</span>
+                            {release.publishedAt && (
+                              <>
+                                <span className="mx-1.5 text-white/25" aria-hidden="true">
+                                  ·
+                                </span>
+                                <span className="font-mono tabular-nums">
+                                  Published {formatShortDate(release.publishedAt)}
+                                </span>
+                              </>
+                            )}
+                            <span className="mx-1.5 text-white/25" aria-hidden="true">
+                              ·
+                            </span>
+                            <span>
+                              {releaseResult.source === 'cache'
+                                ? 'Cached recently'
+                                : 'Live from GitHub'}
+                            </span>
+                          </div>
+                          <a
+                            href={release.htmlUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[#F2B705] hover:text-[#FFCA28] font-medium whitespace-nowrap shrink-0"
+                          >
+                            <span>Release notes</span>
+                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                          </a>
+                        </div>
+
+                        {primaryAssets.length > 0 ? (
+                          <ul className="space-y-2">
+                            {primaryAssets.map((asset) => (
+                              <li key={asset.id}>
+                                <a
+                                  href={asset.downloadUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="group flex items-center justify-between gap-4 rounded-lg border border-white/[0.08] hover:border-[#F2B705]/50 bg-[#0E0E12] hover:bg-[#14141C] px-3.5 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705]"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-medium text-[#F5F5F7] group-hover:text-[#F2B705] transition-colors truncate">
+                                      {asset.name}
+                                    </p>
+                                    <p className="mt-0.5 text-[11px] text-[#A1A1AA]">
+                                      <span>{asset.platformLabel}</span>
+                                      <span className="mx-1.5 text-white/25" aria-hidden="true">
+                                        ·
+                                      </span>
+                                      <span className="font-mono tabular-nums">
+                                        {formatFileSize(asset.sizeBytes)}
+                                      </span>
+                                      {asset.downloadCount > 0 && (
+                                        <>
+                                          <span className="mx-1.5 text-white/25" aria-hidden="true">
+                                            ·
+                                          </span>
+                                          <span className="font-mono tabular-nums">
+                                            {asset.downloadCount}{' '}
+                                            {asset.downloadCount === 1 ? 'download' : 'downloads'}
+                                          </span>
+                                        </>
+                                      )}
+                                    </p>
+                                  </div>
+                                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[#070709] bg-[#F2B705] group-hover:bg-[#FFCA28] rounded-md whitespace-nowrap shrink-0 transition-colors">
+                                    <Download className="w-3 h-3" aria-hidden="true" />
+                                    <span>Download</span>
+                                  </span>
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-xs text-[#A1A1AA]">
+                            Release {release.tagName} has no prebuilt binaries attached yet. Open
+                            the GitHub Release page to view source archives.
+                          </p>
+                        )}
+
+                        {checksumAssets.length > 0 && (
+                          <div className="pt-2 border-t border-white/[0.06]">
+                            <p className="text-[11px] font-medium text-[#71717A] mb-2">
+                              Verification checksums
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {checksumAssets.map((asset) => (
+                                <a
+                                  key={asset.id}
+                                  href={asset.downloadUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-[#D4D4D8] hover:text-[#F2B705] bg-[#0E0E12] border border-white/[0.08] hover:border-[#F2B705]/40 rounded-md transition-colors"
+                                >
+                                  <FileCheck2 className="w-3.5 h-3.5 text-[#F2B705]" aria-hidden="true" />
+                                  <span>{asset.name}</span>
+                                  <span className="font-mono text-[#71717A]">
+                                    ({formatFileSize(asset.sizeBytes)})
+                                  </span>
+                                </a>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {!downloadsLoading && releaseResult?.status === 'none' && (
+                    <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex items-start gap-3">
+                        {releaseResult.isWebApp ? (
+                          <Globe
+                            className="w-4 h-4 text-[#F2B705] mt-0.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Package
+                            className="w-4 h-4 text-[#71717A] mt-0.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <div className="text-xs leading-relaxed">
+                          <p className="font-medium text-[#E4E4E7]">
+                            {releaseResult.isWebApp
+                              ? 'This is a web app — no downloadable release is published.'
+                              : 'No published releases found on GitHub yet.'}
+                          </p>
+                          <p className="mt-1 text-[#A1A1AA]">
+                            {releaseResult.isWebApp
+                              ? app.homepage
+                                ? 'Run it directly in your browser without installing anything.'
+                                : 'Inspect the repository on GitHub for instructions to run it locally.'
+                              : 'Check back later or view the repository on GitHub to build from source.'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {releaseResult.isWebApp && app.homepage ? (
+                        <a
+                          href={app.homepage}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#070709] bg-[#F2B705] hover:bg-[#FFCA28] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <span>Launch Live App</span>
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <a
+                          href={getRepoReleasesPageUrl(app.name)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-[#E4E4E7] hover:text-[#F2B705] bg-[#14141A] border border-white/[0.1] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <span>Open GitHub Releases</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {!downloadsLoading &&
+                    (releaseResult?.status === 'rate_limited' ||
+                      releaseResult?.status === 'error') && (
+                      <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                        <p className="text-[#D4D4D8] leading-relaxed">{releaseResult.message}</p>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => void loadDownloads(app, true)}
+                            className="px-3.5 py-2 font-medium text-[#E4E4E7] hover:text-[#F5F5F7] bg-[#14141A] border border-white/[0.1] rounded-lg transition-colors whitespace-nowrap"
+                          >
+                            Try again
+                          </button>
+                          <a
+                            href={releaseResult.fallbackUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 font-semibold text-[#070709] bg-[#F2B705] hover:bg-[#FFCA28] rounded-lg transition-colors whitespace-nowrap"
+                          >
+                            <span>GitHub Releases</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                </div>
+              )}
 
               {/* Key Highlights */}
               <div className="mt-8 pt-6 border-t border-white/[0.08]">

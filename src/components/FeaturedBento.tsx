@@ -1,11 +1,12 @@
 import { useState, type MouseEvent } from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, ExternalLink } from 'lucide-react';
+import { ArrowUpRight, Download, ExternalLink } from 'lucide-react';
 import type { PortfolioApp } from '../types/portfolio';
 
 interface FeaturedBentoProps {
   apps: PortfolioApp[];
   onSelectApp: (app: PortfolioApp) => void;
+  onOpenDownloads: (app: PortfolioApp) => void;
 }
 
 function handleSpotlightMove(e: MouseEvent<HTMLElement>) {
@@ -14,7 +15,7 @@ function handleSpotlightMove(e: MouseEvent<HTMLElement>) {
   e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
 }
 
-export function FeaturedBento({ apps, onSelectApp }: FeaturedBentoProps) {
+export function FeaturedBento({ apps, onSelectApp, onOpenDownloads }: FeaturedBentoProps) {
   const featured = apps
     .filter((app) => typeof app.featuredRank === 'number')
     .sort((a, b) => (a.featuredRank ?? 99) - (b.featuredRank ?? 99))
@@ -124,7 +125,7 @@ export function FeaturedBento({ apps, onSelectApp }: FeaturedBentoProps) {
                   {app.description}
                 </p>
 
-                <div className="mt-5 flex flex-wrap items-center gap-4">
+                <div className="mt-5 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => onSelectApp(app)}
@@ -135,13 +136,23 @@ export function FeaturedBento({ apps, onSelectApp }: FeaturedBentoProps) {
                     <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => onOpenDownloads(app)}
+                    aria-label={`View downloads for ${app.displayName}`}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#F5F5F7] bg-[#14141A]/90 hover:bg-[#1E1E28] border border-white/[0.14] hover:border-[#F2B705]/60 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705]"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#F2B705]" aria-hidden="true" />
+                    <span>View Downloads</span>
+                  </button>
+
                   {app.homepage && (
                     <a
                       href={app.homepage}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Open live web demo for ${app.displayName}`}
-                      className="inline-flex items-center gap-1.5 py-2 text-xs font-medium text-[#E4E4E7] hover:text-[#F2B705] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] rounded-sm"
+                      className="inline-flex items-center gap-1.5 px-1 py-2 text-xs font-medium text-[#E4E4E7] hover:text-[#F2B705] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] rounded-sm"
                     >
                       <span>Launch Live App</span>
                       <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />

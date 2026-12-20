@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUpRight, ExternalLink, RefreshCw, Search, Star, X } from 'lucide-react';
+import { ArrowUpRight, Download, ExternalLink, RefreshCw, Search, Star, X } from 'lucide-react';
 import type { FilterCategory, FilterState, PortfolioApp, SortOption } from '../types/portfolio';
 import { formatShortDate } from '../utils/repoUtils';
 import { CategoryEmblem } from './CategoryEmblem';
@@ -16,6 +16,7 @@ interface AppCatalogProps {
   onUpdateFilters: (patch: Partial<FilterState>) => void;
   onResetFilters: () => void;
   onSelectApp: (app: PortfolioApp) => void;
+  onOpenDownloads: (app: PortfolioApp) => void;
   onSyncGitHub: () => void;
 }
 
@@ -49,6 +50,7 @@ export function AppCatalog({
   onUpdateFilters,
   onResetFilters,
   onSelectApp,
+  onOpenDownloads,
   onSyncGitHub,
 }: AppCatalogProps) {
   const hasActiveFilter =
@@ -299,7 +301,7 @@ export function AppCatalog({
                 </div>
 
                 {/* Bottom Unboxed Metadata & Action Bar */}
-                <div className="relative z-10 mt-6 pt-4 border-t border-white/[0.07] flex items-center justify-between gap-3">
+                <div className="relative z-10 mt-6 pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                   <div className="text-xs text-[#71717A] truncate">
                     <span>{app.license}</span>
                     <span className="mx-1 text-white/20" aria-hidden="true">
@@ -321,6 +323,16 @@ export function AppCatalog({
                         <ExternalLink className="w-3 h-3" aria-hidden="true" />
                       </a>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenDownloads(app)}
+                      aria-label={`View downloads for ${app.displayName}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#D4D4D8] hover:text-[#F2B705] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] rounded-sm"
+                    >
+                      <Download className="w-3 h-3" aria-hidden="true" />
+                      <span>Downloads</span>
+                    </button>
 
                     <button
                       type="button"

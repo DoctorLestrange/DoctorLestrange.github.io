@@ -47,6 +47,7 @@ export default function App() {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [selectedAppName, setSelectedAppName] = useState<string | null>(null);
+  const [autoOpenDownloads, setAutoOpenDownloads] = useState(false);
   const manualSyncControllerRef = useRef<AbortController | null>(null);
 
   // Sync live GitHub repositories on mount (respects 10-min TTL cache and falls back seamlessly)
@@ -195,6 +196,17 @@ export default function App() {
   }, []);
 
   const handleSelectApp = useCallback((app: PortfolioApp) => {
+    setAutoOpenDownloads(false);
+    setSelectedAppName(app.name);
+    try {
+      window.history?.replaceState?.(null, '', `#project/${encodeURIComponent(app.name)}`);
+    } catch {
+      // Ignore History API restrictions in sandboxed iframes
+    }
+  }, []);
+
+  const handleOpenDownloads = useCallback((app: PortfolioApp) => {
+    setAutoOpenDownloads(true);
     setSelectedAppName(app.name);
     try {
       window.history?.replaceState?.(null, '', `#project/${encodeURIComponent(app.name)}`);
@@ -205,6 +217,7 @@ export default function App() {
 
   const handleCloseModal = useCallback(() => {
     setSelectedAppName(null);
+    setAutoOpenDownloads(false);
     try {
       if (window.location.hash.startsWith('#project/')) {
         window.history?.replaceState?.(null, '', window.location.pathname + window.location.search);
@@ -256,7 +269,11 @@ export default function App() {
 
         <main id="main-content" className="flex-1">
           <HeroSection profile={profile} stats={stats} />
-          <FeaturedBento apps={apps} onSelectApp={handleSelectApp} />
+          <FeaturedBento
+            apps={apps}
+            onSelectApp={handleSelectApp}
+            onOpenDownloads={handleOpenDownloads}
+          />
           <AppCatalog
             apps={apps}
             filteredApps={filteredApps}
@@ -268,6 +285,7 @@ export default function App() {
             onUpdateFilters={handleUpdateFilters}
             onResetFilters={handleResetFilters}
             onSelectApp={handleSelectApp}
+            onOpenDownloads={handleOpenDownloads}
             onSyncGitHub={handleManualSync}
           />
           <EcosystemsSection families={families} onSelectApp={handleSelectApp} />
@@ -279,6 +297,7 @@ export default function App() {
         <ProjectModal
           app={selectedApp}
           companions={companions}
+          autoOpenDownloads={autoOpenDownloads}
           onClose={handleCloseModal}
           onSelectApp={handleSelectApp}
         />
