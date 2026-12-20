@@ -38,6 +38,7 @@ export interface RawGitHubRepo {
   pushed_at: string;
   fork: boolean;
   archived: boolean;
+  private?: boolean;
   size: number;
   default_branch: string;
   html_url: string;
@@ -53,6 +54,7 @@ export interface CuratedAppMetadata {
   featuredImage?: string;
   featuredImageAlt?: string;
   highlights: string[];
+  license?: string;
   schemaCategory: string;
   operatingSystem: string;
 }

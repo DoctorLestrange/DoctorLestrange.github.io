@@ -98,6 +98,10 @@ export function enrichRepo(raw: RawGitHubRepo): PortfolioApp {
   const fallbackHtmlUrl = `https://github.com/${GITHUB_USERNAME}/${safeRepoSlug}`;
   const validatedHtmlUrl = normalizeSafeUrl(raw.html_url);
 
+  const detectedLicense = normalizeLicense(raw.license);
+  const license =
+    detectedLicense === 'Open Source' && curated?.license ? curated.license : detectedLicense;
+
   return {
     id: raw.id,
     name: raw.name,
@@ -110,7 +114,7 @@ export function enrichRepo(raw: RawGitHubRepo): PortfolioApp {
     homepage: normalizeHomepage(raw.homepage),
     htmlUrl: validatedHtmlUrl ?? fallbackHtmlUrl,
     cloneUrl: `https://github.com/${GITHUB_USERNAME}/${safeRepoSlug}.git`,
-    license: normalizeLicense(raw.license),
+    license,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
     pushedAt: raw.pushed_at || raw.updated_at,
@@ -138,14 +142,25 @@ export function enrichRepo(raw: RawGitHubRepo): PortfolioApp {
   };
 }
 
+export function isExcludedRepo(repo: RawGitHubRepo): boolean {
+  if (repo.fork || repo.archived || repo.private === true) {
+    return true;
+  }
+  const userSiteRepo = `${GITHUB_USERNAME.toLowerCase()}.github.io`;
+  return repo.name.trim().toLowerCase() === userSiteRepo;
+}
+
 export function mergeGitHubRepos(
   liveRepos: RawGitHubRepo[] | null | undefined,
   fallbackRepos: RawGitHubRepo[],
 ): PortfolioApp[] {
+  const filteredLive = Array.isArray(liveRepos)
+    ? liveRepos.filter((repo) => !isExcludedRepo(repo))
+    : [];
   const source =
-    Array.isArray(liveRepos) && liveRepos.length > 0
-      ? liveRepos.filter((repo) => !repo.fork && !repo.archived)
-      : fallbackRepos;
+    filteredLive.length > 0
+      ? filteredLive
+      : fallbackRepos.filter((repo) => !isExcludedRepo(repo));
 
   const uniqueMap = new Map<string, PortfolioApp>();
   for (const raw of source) {
@@ -360,14 +375,22 @@ export function buildStructuredDataJsonLd(
 }
 
 /**
+ * Strips raw HTML tags while preserving angle brackets inside fenced code blocks
+ * and inline backtick code spans (e.g. `Vec<String>`, `%TEMP%\app_<pid>`).
+ */
+function stripHtmlOutsideCode(markdown: string): string {
+  const withoutComments = markdown.replace(/<!--[\s\S]*?-->/g, '');
+  const segments = withoutComments.split(/(```[\s\S]*?```|`[^`\n]*`)/g);
+  return segments
+    .map((segment, idx) => (idx % 2 === 1 ? segment : segment.replace(/<\/?[a-zA-Z][^>]*>/g, '')))
+    .join('');
+}
+
+/**
  * Pure, safe markdown-to-block parser for README previews (no raw HTML injection).
  */
 export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownBlock[] {
-  const cleaned = markdown
-    .replace(/\r\n/g, '\n')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[^>]+>/g, '')
-    .trim();
+  const cleaned = stripHtmlOutsideCode(markdown.replace(/\r\n/g, '\n')).trim();
 
   if (!cleaned) return [];
 

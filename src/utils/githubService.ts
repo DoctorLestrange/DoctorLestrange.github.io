@@ -6,9 +6,9 @@ import {
   SNAPSHOT_REPOS,
 } from '../data/githubSnapshot';
 import type { GitHubProfile, PortfolioApp, RawGitHubRepo } from '../types/portfolio';
-import { mergeGitHubRepos, normalizeSafeUrl } from './repoUtils';
+import { isExcludedRepo, mergeGitHubRepos, normalizeSafeUrl } from './repoUtils';
 
-const CACHE_KEY = `gh_portfolio_cache_v2_${GITHUB_USERNAME}`;
+const CACHE_KEY = `gh_portfolio_cache_v3_${GITHUB_USERNAME}`;
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes to stay well within GitHub's 60 req/hr unauthenticated rate limit
 const API_TIMEOUT_MS = 8000;
 const README_TIMEOUT_MS = 6000;
@@ -174,20 +174,25 @@ export async function syncGitHubPortfolio(
       Accept: 'application/vnd.github+json',
     };
 
+    const fetchReposPages = async (): Promise<Response> => {
+      const firstPage = await fetchWithTimeout(
+        `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=updated&page=1`,
+        {
+          headers,
+          signal: options.signal,
+          timeoutMs: API_TIMEOUT_MS,
+        },
+      );
+      return firstPage;
+    };
+
     const [userRes, reposRes] = await Promise.all([
       fetchWithTimeout(`https://api.github.com/users/${GITHUB_USERNAME}`, {
         headers,
         signal: options.signal,
         timeoutMs: API_TIMEOUT_MS,
       }),
-      fetchWithTimeout(
-        `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=updated`,
-        {
-          headers,
-          signal: options.signal,
-          timeoutMs: API_TIMEOUT_MS,
-        },
-      ),
+      fetchReposPages(),
     ]);
 
     if (userRes.status === 403 || reposRes.status === 403) {
@@ -206,7 +211,28 @@ export async function syncGitHubPortfolio(
       throw new Error('Unexpected GitHub repositories payload');
     }
 
-    const validRepos = rawReposPayload.filter(isValidRawRepo);
+    let combinedReposPayload = rawReposPayload;
+    if (rawReposPayload.length === 100) {
+      let page = 2;
+      while (page <= 10) {
+        const nextRes = await fetchWithTimeout(
+          `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=updated&page=${page}`,
+          {
+            headers,
+            signal: options.signal,
+            timeoutMs: API_TIMEOUT_MS,
+          },
+        );
+        if (!nextRes.ok) break;
+        const nextPage = await nextRes.json();
+        if (!Array.isArray(nextPage) || nextPage.length === 0) break;
+        combinedReposPayload = combinedReposPayload.concat(nextPage);
+        if (nextPage.length < 100) break;
+        page += 1;
+      }
+    }
+
+    const validRepos = combinedReposPayload.filter(isValidRawRepo).filter((repo) => !isExcludedRepo(repo));
     if (validRepos.length === 0) {
       return buildFallbackResult(
         'No public repositories returned — displaying verified portfolio snapshot.',
@@ -268,8 +294,12 @@ export async function fetchRepoReadme(
   }
 
   try {
+    const encodedBranch = defaultBranch
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/');
     const res = await fetchWithTimeout(
-      `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${encodeURIComponent(repoName)}/${encodeURIComponent(defaultBranch)}/README.md`,
+      `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${encodeURIComponent(repoName)}/${encodedBranch}/README.md`,
       { signal, timeoutMs: README_TIMEOUT_MS },
     );
     if (!res.ok) return null;
