@@ -621,16 +621,28 @@ export function parseMarkdownBlocks(markdown: string, maxBlocks = 14): MarkdownB
   return blocks;
 }
 
-function stripInlineMarkdown(input: string): string {
+function decodeBasicHtmlEntities(input: string): string {
   return input
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/__([^_]+)__/g, '$1')
-    .replace(/\*([^*]+)\*/g, '$1')
-    .replace(/^\s*>\s*/, '')
-    .trim();
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+}
+
+function stripInlineMarkdown(input: string): string {
+  return decodeBasicHtmlEntities(
+    input
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/__([^_]+)__/g, '$1')
+      .replace(/\*([^*]+)\*/g, '$1')
+      .replace(/^\s*>\s*/, '')
+      .trim(),
+  );
 }
 
 export function formatFileSize(bytes: number): string {
@@ -712,6 +724,9 @@ export function classifyReleaseAsset(fileName: string): {
     if (/(win|windows)/.test(lower)) {
       return { kind: 'archive', platformLabel: 'Windows Archive (.zip)' };
     }
+    if (/(?:^|[^a-z0-9])web(?:$|[^a-z0-9])/.test(lower)) {
+      return { kind: 'archive', platformLabel: 'Web Bundle (.zip)' };
+    }
     if (/cli/.test(lower)) {
       return { kind: 'archive', platformLabel: 'CLI Archive (.zip)' };
     }
@@ -720,6 +735,9 @@ export function classifyReleaseAsset(fileName: string): {
   if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz') || lower.endsWith('.tar.xz')) {
     if (/linux/.test(lower)) {
       return { kind: 'archive', platformLabel: 'Linux Archive (.tar.gz)' };
+    }
+    if (/(?:^|[^a-z0-9])web(?:$|[^a-z0-9])/.test(lower)) {
+      return { kind: 'archive', platformLabel: 'Web Bundle (.tar.gz)' };
     }
     return { kind: 'archive', platformLabel: 'Archive (.tar.gz)' };
   }

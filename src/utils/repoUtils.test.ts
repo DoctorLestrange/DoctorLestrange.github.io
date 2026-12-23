@@ -18,9 +18,9 @@ import {
   parseMarkdownBlocks,
 } from './repoUtils';
 
-test('mergeGitHubRepos enriches all 21 snapshot repositories and ranks flagship apps first', () => {
+test('mergeGitHubRepos enriches all 22 snapshot repositories and ranks flagship apps first', () => {
   const apps = mergeGitHubRepos(SNAPSHOT_REPOS, SNAPSHOT_REPOS);
-  assert.equal(apps.length, 21);
+  assert.equal(apps.length, 22);
   assert.equal(apps[0].name, 'Billuminati');
   assert.equal(apps[1].name, 'SvagView');
   assert.equal(apps[2].name, 'Netorious');
@@ -74,7 +74,7 @@ test('mergeGitHubRepos excludes user site repo, private repos, forks, and archiv
   );
 
   const fallbackWhenOnlyExcluded = mergeGitHubRepos([userSite, privateRepo], SNAPSHOT_REPOS);
-  assert.equal(fallbackWhenOnlyExcluded.length, 21);
+  assert.equal(fallbackWhenOnlyExcluded.length, 22);
 });
 
 test('enrichRepo gracefully infers platform and category for brand-new unseen repositories', () => {
@@ -131,7 +131,7 @@ test('filterAndSortApps filters by platform, category, live demo, language, and 
     query: '',
     sort: 'name',
   });
-  assert.equal(liveDemos.length, 8);
+  assert.equal(liveDemos.length, 9);
   assert.equal(liveDemos[0].displayName, 'BharatCBT');
 
   const gstSearch = filterAndSortApps(apps, {
@@ -155,17 +155,17 @@ test('filterAndSortApps filters by platform, category, live demo, language, and 
   );
 });
 
-test('computePortfolioStats calculates exact aggregate metrics across all 21 apps', () => {
+test('computePortfolioStats calculates exact aggregate metrics across all 22 apps', () => {
   const apps = mergeGitHubRepos(SNAPSHOT_REPOS, SNAPSHOT_REPOS);
   const stats = computePortfolioStats(apps);
 
-  assert.equal(stats.totalApps, 21);
-  assert.equal(stats.liveWebDemos, 8);
+  assert.equal(stats.totalApps, 22);
+  assert.equal(stats.liveWebDemos, 9);
   assert.equal(stats.languagesCount, 7);
-  assert.equal(stats.platformBreakdown.Web, 8);
+  assert.equal(stats.platformBreakdown.Web, 9);
   assert.equal(stats.platformBreakdown.Android, 5);
   assert.equal(stats.platformBreakdown.Desktop, 8);
-  assert.equal(stats.totalStars, 48);
+  assert.equal(stats.totalStars, 52);
 });
 
 test('buildAppFamilies pairs all 6 cross-platform companion ecosystems cleanly', () => {
@@ -190,7 +190,7 @@ test('buildStructuredDataJsonLd outputs valid Schema.org ProfilePage and Softwar
   assert.equal(parsed['@context'], 'https://schema.org');
   assert.equal(parsed['@graph'][0]['@type'], 'ProfilePage');
   assert.equal(parsed['@graph'][1]['@type'], 'ItemList');
-  assert.equal(parsed['@graph'][1].numberOfItems, 21);
+  assert.equal(parsed['@graph'][1].numberOfItems, 22);
   assert.equal(parsed['@graph'][1].itemListElement[0].item['@type'], 'SoftwareApplication');
 });
 
@@ -341,11 +341,21 @@ test('enrichRepo neutralizes unsafe html_url schemes and clamps negative star co
   assert.equal(JSON.parse(jsonLd)['@graph'][1].numberOfItems, 1);
 });
 
+test('parseMarkdownBlocks decodes basic HTML entities outside code blocks', () => {
+  const sample = `
+**Native Rust &amp; Slint** with &quot;zero&quot; bloat &amp; fast &#39;startup&#39;.
+`;
+
+  const blocks = parseMarkdownBlocks(sample);
+  assert.equal(blocks[0].type, 'paragraph');
+  assert.equal(blocks[0].content, `Native Rust & Slint with "zero" bloat & fast 'startup'.`);
+});
+
 test('mergeGitHubRepos falls back cleanly to snapshot when live API returns empty or null', () => {
   const fromEmpty = mergeGitHubRepos([], SNAPSHOT_REPOS);
   const fromNull = mergeGitHubRepos(null, SNAPSHOT_REPOS);
-  assert.equal(fromEmpty.length, 21);
-  assert.equal(fromNull.length, 21);
+  assert.equal(fromEmpty.length, 22);
+  assert.equal(fromNull.length, 22);
 });
 
 test('formatFileSize formats bytes, KB, MB, and GB cleanly', () => {
@@ -416,6 +426,14 @@ test('classifyReleaseAsset categorizes real build and checksum filenames accurat
   assert.deepEqual(classifyReleaseAsset('checksums.sha256'), {
     kind: 'checksum',
     platformLabel: 'SHA-256 Checksum',
+  });
+  assert.deepEqual(classifyReleaseAsset('BSDM-v1.0-web.zip'), {
+    kind: 'archive',
+    platformLabel: 'Web Bundle (.zip)',
+  });
+  assert.deepEqual(classifyReleaseAsset('BSDM-v1.0-web.tar.gz'), {
+    kind: 'archive',
+    platformLabel: 'Web Bundle (.tar.gz)',
   });
 });
 
