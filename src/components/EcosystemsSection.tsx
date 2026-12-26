@@ -14,7 +14,7 @@ export function EcosystemsSection({ families, onSelectApp }: EcosystemsSectionPr
     <section
       id="ecosystems"
       aria-labelledby="ecosystems-heading"
-      className="scroll-mt-20 py-16 sm:py-24 border-t border-white/[0.08] max-w-[1240px] mx-auto px-5 sm:px-8"
+      className="scroll-mt-20 pt-16 sm:pt-24 pb-0 border-t border-white/[0.08] max-w-[1240px] mx-auto px-5 sm:px-8"
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
         <div>

@@ -18,16 +18,16 @@ export function CompanionAppSection({
     <section
       id="android-app"
       aria-labelledby="android-app-heading"
-      className="scroll-mt-20 py-14 sm:py-20 border-t border-white/[0.08] max-w-[1240px] mx-auto px-5 sm:px-8"
+      className="scroll-mt-20 py-10 sm:py-12 max-w-[1240px] mx-auto px-5 sm:px-8"
     >
       <motion.div
-        initial={{ opacity: 0, y: 14 }}
+        initial={{ opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="rounded-2xl border border-white/[0.1] bg-[#0E0E12] p-6 sm:p-9 flex flex-col lg:flex-row lg:items-center justify-between gap-8"
+        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        className="grid grid-cols-1 md:grid-cols-12 md:items-center gap-6 md:gap-8"
       >
-        <div className="max-w-[60ch]">
+        <div className="md:col-span-7 lg:col-span-8">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#A1A1AA]">
             <span className="inline-flex items-center gap-1.5 text-[#F2B705]">
               <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
@@ -59,34 +59,34 @@ export function CompanionAppSection({
 
           <h2
             id="android-app-heading"
-            className="mt-2.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F5F7]"
+            className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F5F7]"
           >
             DoctorLestrange on your phone
           </h2>
 
-          <p className="mt-3 text-sm sm:text-[15px] text-[#A1A1AA] leading-relaxed">
+          <p className="mt-2.5 text-sm text-[#A1A1AA] leading-relaxed max-w-[60ch]">
             Install and update every Android release from one offline-first hub with automatic
             ABI selection, SHA-256 checksum verification before install, and a full-screen launcher
             for all live web apps.
           </p>
 
-          <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#71717A]">
+          <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs text-[#71717A]">
             <ShieldCheck className="w-3.5 h-3.5 text-[#F2B705] shrink-0" aria-hidden="true" />
             <span>
-              Signed APK served directly from GitHub Releases
-              {downloadInfo.apkName ? ` (${downloadInfo.apkName})` : ''}
+              Signed APK from GitHub Releases
+              {downloadInfo.apkName ? ` · ${downloadInfo.apkName}` : ''}
             </span>
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="md:col-span-5 lg:col-span-4 flex flex-wrap md:justify-end items-center gap-3 shrink-0">
           <a
             href={downloadInfo.downloadUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-semibold text-[#070709] bg-[#F2B705] hover:bg-[#FFCA28] rounded-xl transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E12]"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-[#070709] bg-[#F2B705] hover:bg-[#FFCA28] rounded-lg transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070709]"
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{downloadInfo.isDirectApk ? 'Download APK' : 'Open Latest Release'}</span>
           </a>
 
@@ -94,7 +94,7 @@ export function CompanionAppSection({
             <button
               type="button"
               onClick={() => onOpenDownloads(companionApp)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-semibold text-[#F5F5F7] bg-[#14141A] hover:bg-[#1C1C24] border border-white/[0.12] rounded-xl transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705]"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#F5F5F7] bg-[#0E0E12] hover:bg-[#16161D] border border-white/[0.1] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705]"
             >
               <span>Checksums &amp; Details</span>
             </button>
@@ -104,7 +104,7 @@ export function CompanionAppSection({
             href={downloadInfo.releaseUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-1 py-2 text-xs font-medium text-[#A1A1AA] hover:text-[#F2B705] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] rounded-sm"
+            className="inline-flex items-center gap-1 px-1 py-1.5 text-xs font-medium text-[#A1A1AA] hover:text-[#F2B705] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] rounded-sm"
           >
             <span>Release Notes</span>
             <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />

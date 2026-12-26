@@ -30,7 +30,7 @@ export function AboutSection({ profile, stats }: AboutSectionProps) {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="scroll-mt-20 py-16 sm:py-24 border-t border-white/[0.08] max-w-[1240px] mx-auto px-5 sm:px-8"
+      className="scroll-mt-20 pt-14 sm:pt-20 pb-16 sm:pb-24 border-t border-white/[0.08] max-w-[1240px] mx-auto px-5 sm:px-8"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
         {/* Left: Philosophy & Principles */}
