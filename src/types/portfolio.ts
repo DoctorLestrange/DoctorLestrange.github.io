@@ -128,6 +128,7 @@ export type ReleaseAssetKind =
   | 'package'
   | 'portable'
   | 'archive'
+  | 'mapping'
   | 'checksum'
   | 'other';
 
@@ -175,3 +176,13 @@ export type RepoReleaseResult =
       message: string;
       fallbackUrl: string;
     };
+
+export interface CompanionAppDownloadInfo {
+  tagName: string | null;
+  apkName: string | null;
+  downloadUrl: string;
+  sizeBytes: number | null;
+  releaseUrl: string;
+  isDirectApk: boolean;
+  source: 'snapshot' | 'live' | 'cache';
+}

@@ -4,6 +4,17 @@ export const GITHUB_USERNAME = 'DoctorLestrange';
 export const GITHUB_PROFILE_URL = 'https://github.com/DoctorLestrange';
 export const GITHUB_REPOS_URL = 'https://github.com/DoctorLestrange?tab=repositories';
 
+export const COMPANION_APP_REPO = 'DoctorLestrange';
+export const COMPANION_APP_RELEASES_URL =
+  'https://github.com/DoctorLestrange/DoctorLestrange/releases';
+export const COMPANION_APP_LATEST_RELEASE_URL =
+  'https://github.com/DoctorLestrange/DoctorLestrange/releases/latest';
+export const COMPANION_APP_FALLBACK_TAG = 'v0.1.0';
+export const COMPANION_APP_FALLBACK_APK_NAME = 'DoctorLestrange-v0.1.0.apk';
+export const COMPANION_APP_FALLBACK_APK_URL =
+  'https://github.com/DoctorLestrange/DoctorLestrange/releases/download/v0.1.0/DoctorLestrange-v0.1.0.apk';
+export const COMPANION_APP_FALLBACK_SIZE_BYTES = 3_704_899;
+
 export const HERO_ARTWORK_PATH = '/src/assets/images/hero_studio_monolith_1796636843473.jpg';
 
 export const SNAPSHOT_PROFILE: GitHubProfile = {
@@ -13,7 +24,7 @@ export const SNAPSHOT_PROFILE: GitHubProfile = {
   avatarUrl: 'https://avatars.githubusercontent.com/u/358145295?v=4',
   htmlUrl: GITHUB_PROFILE_URL,
   repositoriesUrl: GITHUB_REPOS_URL,
-  publicRepos: 23,
+  publicRepos: 25,
   followers: 2,
   following: 0,
 };
@@ -167,6 +178,32 @@ export const CURATED_APP_METADATA: Record<string, CuratedAppMetadata> = {
     ],
     schemaCategory: 'EducationalApplication',
     operatingSystem: 'Web Browser',
+  },
+  DoctorLestrange: {
+    displayName: 'DoctorLestrange App',
+    tagline: 'Official Android companion app to discover, install, verify, and update DoctorLestrange apps',
+    platform: 'Android',
+    category: 'System Utilities',
+    highlights: [
+      'Android-only app hub with ABI-aware APK selection, in-place updates, and self-update detection',
+      'Verifies downloads against SHA-256 digests and sidecar checksums before launching the installer',
+      'Full-screen web app launcher and offline-cached GFM Markdown repository explorer',
+    ],
+    schemaCategory: 'UtilitiesApplication',
+    operatingSystem: 'Android 7.0+',
+  },
+  TurnDevOn: {
+    displayName: 'TurnDevOn',
+    tagline: 'Privacy-first one-tap toggle for Android Developer Options',
+    platform: 'Android',
+    category: 'System Utilities',
+    highlights: [
+      'Live status for Developer options, USB debugging, permission state, and policy restrictions',
+      'One-tap toggling via WRITE_SECURE_SETTINGS granted once over ADB (no root required)',
+      'Zero INTERNET permission, no telemetry, backups disabled, with light/dark and RTL support',
+    ],
+    schemaCategory: 'UtilitiesApplication',
+    operatingSystem: 'Android 7.0+',
   },
   Netorious: {
     displayName: 'Netorious',
@@ -474,11 +511,11 @@ export const SNAPSHOT_REPOS: RawGitHubRepo[] = [
     license: { spdx_id: 'MIT', name: 'MIT License' },
     created_at: '2026-12-05T20:21:09Z',
     updated_at: '2026-12-06T06:42:47Z',
-    pushed_at: '2026-12-21T09:58:16Z',
+    pushed_at: '2026-12-23T17:45:05Z',
     fork: false,
     archived: false,
     private: false,
-    size: 390,
+    size: 431,
     default_branch: 'main',
     html_url: 'https://github.com/DoctorLestrange/FFsake',
   },
@@ -642,11 +679,11 @@ export const SNAPSHOT_REPOS: RawGitHubRepo[] = [
     license: { spdx_id: 'MIT', name: 'MIT License' },
     created_at: '2026-11-27T08:34:18Z',
     updated_at: '2026-12-06T17:20:03Z',
-    pushed_at: '2026-12-01T04:29:57Z',
+    pushed_at: '2026-12-24T12:52:18Z',
     fork: false,
     archived: false,
     private: false,
-    size: 263,
+    size: 284,
     default_branch: 'main',
     html_url: 'https://github.com/DoctorLestrange/HexyWeb',
   },
@@ -810,11 +847,11 @@ export const SNAPSHOT_REPOS: RawGitHubRepo[] = [
     license: { spdx_id: 'GPL-3.0', name: 'GNU General Public License v3.0' },
     created_at: '2026-12-19T16:03:51Z',
     updated_at: '2026-12-22T11:23:24Z',
-    pushed_at: '2026-12-23T05:14:30Z',
+    pushed_at: '2026-12-23T18:11:55Z',
     fork: false,
     archived: false,
     private: false,
-    size: 3824,
+    size: 4576,
     default_branch: 'main',
     html_url: 'https://github.com/DoctorLestrange/Syncubus',
   },
@@ -824,19 +861,59 @@ export const SNAPSHOT_REPOS: RawGitHubRepo[] = [
     description:
       'A structured, beginner-to-advanced, non-AI web security testing and bug bounty handbook built around the latest Burp Suite features, OWASP Top 10:2025 coverage, and 54 practical labs.',
     language: 'TypeScript',
-    stargazers_count: 0,
+    stargazers_count: 1,
     forks_count: 0,
     homepage: 'https://doctorlestrange.github.io/BSDM/',
     topics: [],
     license: { spdx_id: 'MIT', name: 'MIT License' },
     created_at: '2026-12-23T11:24:04Z',
-    updated_at: '2026-12-23T11:29:39Z',
-    pushed_at: '2026-12-23T11:29:16Z',
+    updated_at: '2026-12-23T11:46:41Z',
+    pushed_at: '2026-12-23T15:58:04Z',
+    fork: false,
+    archived: false,
+    private: false,
+    size: 295,
+    default_branch: 'main',
+    html_url: 'https://github.com/DoctorLestrange/BSDM',
+  },
+  {
+    id: 1512306504,
+    name: 'DoctorLestrange',
+    description: null,
+    language: 'Kotlin',
+    stargazers_count: 0,
+    forks_count: 0,
+    homepage: null,
+    topics: [],
+    license: { spdx_id: 'MIT', name: 'MIT License' },
+    created_at: '2026-12-26T08:43:57Z',
+    updated_at: '2026-12-26T08:50:11Z',
+    pushed_at: '2026-12-26T09:24:07Z',
     fork: false,
     archived: false,
     private: false,
     size: 0,
     default_branch: 'main',
-    html_url: 'https://github.com/DoctorLestrange/BSDM',
+    html_url: 'https://github.com/DoctorLestrange/DoctorLestrange',
+  },
+  {
+    id: 1512224353,
+    name: 'TurnDevOn',
+    description: 'One-tap toggle for Android Developer Options.',
+    language: 'Kotlin',
+    stargazers_count: 0,
+    forks_count: 0,
+    homepage: null,
+    topics: [],
+    license: { spdx_id: 'MIT', name: 'MIT License' },
+    created_at: '2026-12-26T07:05:34Z',
+    updated_at: '2026-12-26T07:11:06Z',
+    pushed_at: '2026-12-26T07:35:57Z',
+    fork: false,
+    archived: false,
+    private: false,
+    size: 632,
+    default_branch: 'main',
+    html_url: 'https://github.com/DoctorLestrange/TurnDevOn',
   },
 ];

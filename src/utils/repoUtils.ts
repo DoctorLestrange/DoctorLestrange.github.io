@@ -1,7 +1,17 @@
-import { CURATED_APP_METADATA, FAMILY_DESCRIPTIONS, GITHUB_USERNAME } from '../data/githubSnapshot';
+import {
+  COMPANION_APP_FALLBACK_APK_NAME,
+  COMPANION_APP_FALLBACK_APK_URL,
+  COMPANION_APP_FALLBACK_SIZE_BYTES,
+  COMPANION_APP_FALLBACK_TAG,
+  COMPANION_APP_RELEASES_URL,
+  CURATED_APP_METADATA,
+  FAMILY_DESCRIPTIONS,
+  GITHUB_USERNAME,
+} from '../data/githubSnapshot';
 import type {
   AppCategory,
   AppFamily,
+  CompanionAppDownloadInfo,
   FilterState,
   GitHubProfile,
   GitHubReleaseAsset,
@@ -13,6 +23,7 @@ import type {
   PortfolioStats,
   RawGitHubRepo,
   ReleaseAssetKind,
+  RepoReleaseResult,
 } from '../types/portfolio';
 
 export function inferPlatform(raw: RawGitHubRepo): PlatformTarget {
@@ -669,6 +680,10 @@ export function classifyReleaseAsset(fileName: string): {
     return { kind: 'checksum', platformLabel: 'SHA-256 Checksum' };
   }
 
+  if (/(^|[-_.])mapping([-_.v0-9]|$)/.test(lower) || lower.endsWith('.map')) {
+    return { kind: 'mapping', platformLabel: 'R8 / ProGuard Mapping' };
+  }
+
   if (lower.endsWith('.apk')) {
     if (/(?:^|[^a-z0-9])(arm64[-_]?v8a|arm64|aarch64)(?:$|[^a-z0-9])/.test(lower)) {
       return { kind: 'package', platformLabel: 'Android APK (arm64-v8a)' };
@@ -754,7 +769,8 @@ const ASSET_KIND_ORDER: Record<ReleaseAssetKind, number> = {
   portable: 2,
   archive: 3,
   other: 4,
-  checksum: 5,
+  mapping: 5,
+  checksum: 6,
 };
 
 export function normalizeGitHubRelease(
@@ -823,4 +839,59 @@ export function normalizeGitHubRelease(
     body: typeof candidate.body === 'string' ? candidate.body.slice(0, 12_000) : '',
     assets,
   };
+}
+
+export function getSnapshotCompanionAppDownload(): CompanionAppDownloadInfo {
+  return {
+    tagName: COMPANION_APP_FALLBACK_TAG,
+    apkName: COMPANION_APP_FALLBACK_APK_NAME,
+    downloadUrl: COMPANION_APP_FALLBACK_APK_URL,
+    sizeBytes: COMPANION_APP_FALLBACK_SIZE_BYTES,
+    releaseUrl: COMPANION_APP_RELEASES_URL,
+    isDirectApk: true,
+    source: 'snapshot',
+  };
+}
+
+export function pickPrimaryApkAsset(release: GitHubReleaseInfo): GitHubReleaseAsset | null {
+  const apks = release.assets.filter((asset) => asset.name.toLowerCase().endsWith('.apk'));
+  if (apks.length === 0) return null;
+
+  const universal = apks.find((asset) => /universal/i.test(asset.name));
+  if (universal) return universal;
+
+  const arm64 = apks.find((asset) => /(arm64[-_]?v8a|arm64|aarch64)/i.test(asset.name));
+  if (arm64) return arm64;
+
+  return apks[0];
+}
+
+export function resolveCompanionAppDownload(
+  result: RepoReleaseResult | null | undefined,
+): CompanionAppDownloadInfo {
+  if (result?.status === 'available') {
+    const apk = pickPrimaryApkAsset(result.release);
+    if (apk) {
+      return {
+        tagName: result.release.tagName,
+        apkName: apk.name,
+        downloadUrl: apk.downloadUrl,
+        sizeBytes: apk.sizeBytes,
+        releaseUrl: result.release.htmlUrl,
+        isDirectApk: true,
+        source: result.source,
+      };
+    }
+    return {
+      tagName: result.release.tagName,
+      apkName: null,
+      downloadUrl: result.release.htmlUrl,
+      sizeBytes: null,
+      releaseUrl: result.release.htmlUrl,
+      isDirectApk: false,
+      source: result.source,
+    };
+  }
+
+  return getSnapshotCompanionAppDownload();
 }

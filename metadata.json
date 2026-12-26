@@ -1,6 +1,6 @@
 {
   "name": "DoctorLestrange — Open-Source App Portfolio",
-  "description": "Explore 22 open-source, offline-first web, Android, and native desktop applications crafted by DoctorLestrange across TypeScript, Kotlin, Rust, Java, C#, Python, and HTML.",
+  "description": "Explore 24 open-source, offline-first web, Android, and native desktop applications crafted by DoctorLestrange across TypeScript, Kotlin, Rust, Java, C#, Python, and HTML, plus the official Android companion app.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
