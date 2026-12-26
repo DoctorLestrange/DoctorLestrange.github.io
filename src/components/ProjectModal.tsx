@@ -7,6 +7,7 @@ import {
   Download,
   ExternalLink,
   FileCheck2,
+  FileCode2,
   Globe,
   Package,
   RefreshCw,
@@ -419,8 +420,13 @@ export function ProjectModal({
 
                   {!downloadsLoading && releaseResult?.status === 'available' && (() => {
                     const { release } = releaseResult;
-                    const primaryAssets = release.assets.filter((a) => a.kind !== 'checksum');
-                    const checksumAssets = release.assets.filter((a) => a.kind === 'checksum');
+                    const primaryAssets = release.assets.filter(
+                      (a) => a.kind !== 'checksum' && a.kind !== 'mapping',
+                    );
+                    const auxiliaryAssets = release.assets.filter(
+                      (a) => a.kind === 'checksum' || a.kind === 'mapping',
+                    );
+                    const hasMappingAssets = auxiliaryAssets.some((a) => a.kind === 'mapping');
 
                     return (
                       <div className="pt-4 space-y-4">
@@ -507,13 +513,15 @@ export function ProjectModal({
                           </p>
                         )}
 
-                        {checksumAssets.length > 0 && (
+                        {auxiliaryAssets.length > 0 && (
                           <div className="pt-2 border-t border-white/[0.06]">
                             <p className="text-[11px] font-medium text-[#71717A] mb-2">
-                              Verification checksums
+                              {hasMappingAssets
+                                ? 'Verification checksums & debug files'
+                                : 'Verification checksums'}
                             </p>
                             <div className="flex flex-wrap gap-2">
-                              {checksumAssets.map((asset) => (
+                              {auxiliaryAssets.map((asset) => (
                                 <a
                                   key={asset.id}
                                   href={asset.downloadUrl}
@@ -521,7 +529,17 @@ export function ProjectModal({
                                   rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-[#D4D4D8] hover:text-[#F2B705] bg-[#0E0E12] border border-white/[0.08] hover:border-[#F2B705]/40 rounded-md transition-colors"
                                 >
-                                  <FileCheck2 className="w-3.5 h-3.5 text-[#F2B705]" aria-hidden="true" />
+                                  {asset.kind === 'mapping' ? (
+                                    <FileCode2
+                                      className="w-3.5 h-3.5 text-[#A1A1AA]"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <FileCheck2
+                                      className="w-3.5 h-3.5 text-[#F2B705]"
+                                      aria-hidden="true"
+                                    />
+                                  )}
                                   <span>{asset.name}</span>
                                   <span className="font-mono text-[#71717A]">
                                     ({formatFileSize(asset.sizeBytes)})

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Download } from 'lucide-react';
 import { GITHUB_REPOS_URL, HERO_ARTWORK_PATH } from '../data/githubSnapshot';
-import type { GitHubProfile, PortfolioStats } from '../types/portfolio';
+import type { CompanionAppDownloadInfo, GitHubProfile, PortfolioStats } from '../types/portfolio';
+import { formatFileSize } from '../utils/repoUtils';
 
 interface HeroSectionProps {
   profile: GitHubProfile;
   stats: PortfolioStats;
+  companionDownload: CompanionAppDownloadInfo;
 }
 
 const MARQUEE_ITEMS = [
@@ -18,7 +20,7 @@ const MARQUEE_ITEMS = [
   'Open-source craftsmanship',
 ];
 
-export function HeroSection({ profile, stats }: HeroSectionProps) {
+export function HeroSection({ profile, stats, companionDownload }: HeroSectionProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   return (
@@ -54,7 +56,7 @@ export function HeroSection({ profile, stats }: HeroSectionProps) {
               </p>
             </div>
 
-            <div className="mt-9 flex flex-wrap items-center gap-5">
+            <div className="mt-9 flex flex-wrap items-center gap-4">
               <a
                 href="#apps"
                 className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-semibold text-[#070709] bg-[#F2B705] hover:bg-[#FFCA28] rounded-xl transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070709]"
@@ -64,12 +66,32 @@ export function HeroSection({ profile, stats }: HeroSectionProps) {
               </a>
 
               <a
+                href={companionDownload.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={
+                  companionDownload.isDirectApk
+                    ? `Download DoctorLestrange Android App ${companionDownload.tagName ?? ''} APK`.trim()
+                    : 'Open latest DoctorLestrange Android App release'
+                }
+                className="inline-flex items-center gap-2 px-5 py-3.5 text-sm font-semibold text-[#F5F5F7] bg-[#14141A] hover:bg-[#1C1C24] border border-white/[0.12] hover:border-[#F2B705]/60 rounded-xl transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070709]"
+              >
+                <Download className="w-4 h-4 text-[#F2B705]" aria-hidden="true" />
+                <span>Download Android App</span>
+                {companionDownload.tagName && companionDownload.sizeBytes !== null && (
+                  <span className="hidden sm:inline font-mono text-xs font-normal text-[#A1A1AA]">
+                    {companionDownload.tagName} · {formatFileSize(companionDownload.sizeBytes)}
+                  </span>
+                )}
+              </a>
+
+              <a
                 href={GITHUB_REPOS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group inline-flex items-center gap-1.5 py-2 text-sm font-medium text-[#E4E4E7] hover:text-[#F2B705] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] rounded-sm"
               >
-                <span>Browse GitHub Repositories</span>
+                <span>Browse GitHub</span>
                 <ArrowUpRight
                   className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   aria-hidden="true"

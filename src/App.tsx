@@ -2,21 +2,28 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { AboutSection } from './components/AboutSection';
 import { AppCatalog } from './components/AppCatalog';
+import { CompanionAppSection } from './components/CompanionAppSection';
 import { EcosystemsSection } from './components/EcosystemsSection';
 import { FeaturedBento } from './components/FeaturedBento';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
 import { ProjectModal } from './components/ProjectModal';
-import { HERO_ARTWORK_PATH } from './data/githubSnapshot';
-import type { FilterState, PortfolioApp } from './types/portfolio';
-import { getInitialSnapshotData, syncGitHubPortfolio } from './utils/githubService';
+import { COMPANION_APP_REPO, HERO_ARTWORK_PATH } from './data/githubSnapshot';
+import type { CompanionAppDownloadInfo, FilterState, PortfolioApp } from './types/portfolio';
+import {
+  fetchLatestRepoRelease,
+  getInitialSnapshotData,
+  syncGitHubPortfolio,
+} from './utils/githubService';
 import {
   buildAppFamilies,
   buildStructuredDataJsonLd,
   computePortfolioStats,
   filterAndSortApps,
   getCompanionApps,
+  getSnapshotCompanionAppDownload,
+  resolveCompanionAppDownload,
 } from './utils/repoUtils';
 
 const DEFAULT_TITLE = 'DoctorLestrange — Offline-First Apps & Software Studio';
@@ -48,9 +55,12 @@ export default function App() {
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [selectedAppName, setSelectedAppName] = useState<string | null>(null);
   const [autoOpenDownloads, setAutoOpenDownloads] = useState(false);
+  const [companionDownload, setCompanionDownload] = useState<CompanionAppDownloadInfo>(() =>
+    getSnapshotCompanionAppDownload(),
+  );
   const manualSyncControllerRef = useRef<AbortController | null>(null);
 
-  // Sync live GitHub repositories on mount (respects 10-min TTL cache and falls back seamlessly)
+  // Sync live GitHub repositories and companion app APK release on mount (10-min TTL cache)
   useEffect(() => {
     const controller = new AbortController();
     setIsSyncing(true);
@@ -69,6 +79,18 @@ export default function App() {
         if (!controller.signal.aborted) {
           setIsSyncing(false);
         }
+      });
+
+    fetchLatestRepoRelease(COMPANION_APP_REPO, {
+      isWebApp: false,
+      signal: controller.signal,
+    })
+      .then((releaseResult) => {
+        if (controller.signal.aborted) return;
+        setCompanionDownload(resolveCompanionAppDownload(releaseResult));
+      })
+      .catch(() => {
+        // Keep verified fallback APK download link
       });
 
     return () => {
@@ -186,6 +208,10 @@ export default function App() {
     () => (selectedApp ? getCompanionApps(selectedApp, apps) : []),
     [selectedApp, apps],
   );
+  const companionAndroidApp = useMemo(
+    () => apps.find((a) => a.name.toLowerCase() === COMPANION_APP_REPO.toLowerCase()) ?? null,
+    [apps],
+  );
 
   const handleUpdateFilters = useCallback((patch: Partial<FilterState>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
@@ -235,15 +261,25 @@ export default function App() {
     setIsSyncing(true);
     setSyncError(null);
     try {
-      const result = await syncGitHubPortfolio({
-        forceRefresh: true,
-        signal: controller.signal,
-      });
+      const [result, releaseResult] = await Promise.all([
+        syncGitHubPortfolio({
+          forceRefresh: true,
+          signal: controller.signal,
+        }),
+        fetchLatestRepoRelease(COMPANION_APP_REPO, {
+          isWebApp: false,
+          forceRefresh: true,
+          signal: controller.signal,
+        }).catch(() => null),
+      ]);
       if (controller.signal.aborted) return;
       setProfile(result.profile);
       setApps(result.apps);
       setSyncSource(result.source);
       setSyncError(result.errorMessage ?? null);
+      if (releaseResult && releaseResult.status === 'available') {
+        setCompanionDownload(resolveCompanionAppDownload(releaseResult));
+      }
     } catch {
       if (!controller.signal.aborted) {
         setSyncError('Could not refresh from GitHub right now — displaying verified archive.');
@@ -265,10 +301,14 @@ export default function App() {
           Skip to main content
         </a>
 
-        <Navbar />
+        <Navbar companionDownload={companionDownload} />
 
         <main id="main-content" className="flex-1">
-          <HeroSection profile={profile} stats={stats} />
+          <HeroSection
+            profile={profile}
+            stats={stats}
+            companionDownload={companionDownload}
+          />
           <FeaturedBento
             apps={apps}
             onSelectApp={handleSelectApp}
@@ -289,10 +329,15 @@ export default function App() {
             onSyncGitHub={handleManualSync}
           />
           <EcosystemsSection families={families} onSelectApp={handleSelectApp} />
+          <CompanionAppSection
+            downloadInfo={companionDownload}
+            companionApp={companionAndroidApp}
+            onOpenDownloads={handleOpenDownloads}
+          />
           <AboutSection profile={profile} stats={stats} />
         </main>
 
-        <Footer />
+        <Footer companionDownload={companionDownload} />
 
         <ProjectModal
           app={selectedApp}

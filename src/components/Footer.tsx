@@ -1,7 +1,12 @@
-import { ArrowUp, ArrowUpRight } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Download } from 'lucide-react';
 import { GITHUB_PROFILE_URL, GITHUB_REPOS_URL } from '../data/githubSnapshot';
+import type { CompanionAppDownloadInfo } from '../types/portfolio';
 
-export function Footer() {
+interface FooterProps {
+  companionDownload: CompanionAppDownloadInfo;
+}
+
+export function Footer({ companionDownload }: FooterProps) {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -17,6 +22,18 @@ export function Footer() {
         </div>
 
         <div className="flex flex-wrap items-center gap-6 text-xs text-[#A1A1AA]">
+          <a
+            href={companionDownload.downloadUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-[#F2B705] hover:text-[#FFCA28] font-medium transition-colors whitespace-nowrap shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              Android App{companionDownload.isDirectApk ? ' (APK)' : ''}
+            </span>
+          </a>
+
           <a
             href={GITHUB_PROFILE_URL}
             target="_blank"

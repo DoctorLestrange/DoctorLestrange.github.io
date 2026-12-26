@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Download, Menu, X } from 'lucide-react';
 import { GITHUB_REPOS_URL } from '../data/githubSnapshot';
+import type { CompanionAppDownloadInfo } from '../types/portfolio';
+
+interface NavbarProps {
+  companionDownload: CompanionAppDownloadInfo;
+}
 
 const NAV_ITEMS = [
   { label: 'Featured', href: '#featured' },
@@ -10,7 +15,7 @@ const NAV_ITEMS = [
   { label: 'About', href: '#about' },
 ];
 
-export function Navbar() {
+export function Navbar({ companionDownload }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
@@ -118,11 +123,24 @@ export function Navbar() {
                 </a>
               ))}
               <a
-                href={GITHUB_REPOS_URL}
+                href={companionDownload.downloadUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setMobileOpen(false)}
                 className="mt-2 inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-[#070709] bg-[#F2B705] hover:bg-[#FFCA28] rounded-lg transition-colors"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  Download Android App
+                  {companionDownload.tagName ? ` (${companionDownload.tagName})` : ''}
+                </span>
+              </a>
+              <a
+                href={GITHUB_REPOS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="mt-2 inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-[#F5F5F7] bg-[#14141A] border border-white/[0.12] hover:bg-[#1C1C24] rounded-lg transition-colors"
               >
                 <span>GitHub Profile</span>
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
